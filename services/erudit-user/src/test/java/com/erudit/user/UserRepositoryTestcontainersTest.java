@@ -10,8 +10,10 @@ import org.testcontainers.junit.jupiter.*;import org.testcontainers.postgresql.P
  @Container static final PostgreSQLContainer DB=new PostgreSQLContainer("postgres:17-alpine");static UserRepository repository;static SocialRepository social;
  @BeforeAll static void setup()throws Exception{var jdbc=JdbcClient.create(new DriverManagerDataSource(DB.getJdbcUrl(),DB.getUsername(),DB.getPassword()));for(String file:java.util.List.of("V1__users.sql","V2__friends_and_devices.sql","V3__authentication.sql","V4__correct_seed_password.sql"))for(String sql:Files.readString(Path.of("src/main/resources/db/migration/"+file)).split(";"))if(!sql.isBlank())jdbc.sql(sql).update();repository=new UserRepository(jdbc);social=new SocialRepository(jdbc);}
  @Test void documentedSeedCredentialsWorkAfterMigrationsAndDemoFixtures() throws Exception {
-  var jdbc=JdbcClient.create(new DriverManagerDataSource(DB.getJdbcUrl(),DB.getUsername(),DB.getPassword()));
-  for(String sql:Files.readString(Path.of("src/main/resources/db/demo/R__demo_fixtures.sql")).split(";"))if(!sql.isBlank())jdbc.sql(sql).update();
+  try(var connection=java.sql.DriverManager.getConnection(DB.getJdbcUrl(),DB.getUsername(),DB.getPassword())) {
+   org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(connection,
+       new org.springframework.core.io.FileSystemResource("src/main/resources/db/demo/R__demo_fixtures.sql"));
+  }
   var encoder=new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
   for(String email:java.util.List.of("demo@erudit.local","friend@erudit.local","pending@erudit.local")) {
    var credentials=repository.credentials(email).orElseThrow();
