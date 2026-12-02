@@ -1,6 +1,10 @@
 server:
   port: ${SERVER_PORT:8083}
 
+erudit:
+  events:
+    enabled: true
+
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/erudit_content}

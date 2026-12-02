@@ -844,6 +844,29 @@
   ],
   "jobs": [
     {
+      "service": "erudit-user",
+      "path": "platform/erudit-integration/src/main/java/com/erudit/integration/event/OutboxPublisher.java",
+      "count": 1,
+      "events": [
+        "UserCreatedV1",
+        "UserBlockedV1",
+        "UserDeletedV1"
+      ],
+      "migration": "Task 102 introduces the bounded transactional Outbox polling publisher used by user."
+    },
+    {
+      "service": "erudit-content",
+      "path": "platform/erudit-integration/src/main/java/com/erudit/integration/event/OutboxPublisher.java",
+      "count": 1,
+      "events": [
+        "ContentCreatedV1",
+        "ContentPublishedV1",
+        "ContentArchivedV1",
+        "ContentModerationRequestedV1"
+      ],
+      "migration": "Task 102 introduces the bounded transactional Outbox polling publisher used by content."
+    },
+    {
       "service": "erudit-notificator",
       "path": "services/erudit-notificator/src/main/java/com/erudit/notificator/service/NotificationScheduler.java",
       "count": 1,

@@ -8,3 +8,11 @@ services:
     ports: ["127.0.0.1:${EUREKA_DEBUG_PORT:-18761}:8761"]
   gateway:
     profiles: [debug]
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    profiles: [debug]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: erudit
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+    ports: ["127.0.0.1:${KAFKA_UI_PORT:-18090}:8080"]
+    networks: [internal]

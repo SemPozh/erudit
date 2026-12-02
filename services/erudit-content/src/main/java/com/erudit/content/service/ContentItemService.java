@@ -26,6 +26,7 @@ public class ContentItemService {
     private final CategoryRepository categories;
     private final com.erudit.content.repository.ContentWorkflowRepository workflows;
     private final QuizCardGenerator generator;
+    private final ContentEvents events;
 
     @Transactional
     public ContentItem create(Draft draft) {
@@ -35,6 +36,8 @@ public class ContentItemService {
                 draft.estimatedMinutes(), draft.premiumLocked(), "PENDING_MODERATION", cleanTags(draft.tags()), Instant.now());
         repository.save(item);
         workflows.replaceCards(item.id(),generator.generate(item));
+        events.created(item);
+        events.moderationRequested(item);
         return item;
     }
 
@@ -65,6 +68,7 @@ public class ContentItemService {
                 draft.estimatedMinutes(), draft.premiumLocked(), "PENDING_MODERATION", cleanTags(draft.tags()), old.createdAt());
         repository.update(item);
         workflows.replaceCards(item.id(),generator.generate(item));
+        events.moderationRequested(item);
         return item;
     }
 
@@ -72,6 +76,7 @@ public class ContentItemService {
     public void archive(UUID id) {
         repository.lock(id);
         if (!repository.archive(id)) throw new CategoryNotFoundException(id);
+        events.archived(id,null);
     }
 
     public List<String> formats() { return TYPES.stream().sorted().toList(); }

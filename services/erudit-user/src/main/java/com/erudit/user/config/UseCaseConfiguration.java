@@ -17,8 +17,8 @@ public class UseCaseConfiguration {
             public boolean matches(CharSequence password, String encoded) { return encoder.matches(password, encoded); }
         };
     }
-    @Bean UserService userService(UserRepository users, Passwords passwords, PlatformTransactionManager transactions) {
-        return transactional(new UserService(users, passwords), transactions, "register", "verify", "update", "delete", "settings");
+    @Bean UserService userService(UserRepository users, Passwords passwords, UserEvents events, PlatformTransactionManager transactions) {
+        return transactional(new UserService(users, passwords, events), transactions, "register", "verify", "update", "delete", "settings");
     }
     @Bean AuthenticationService authenticationService(UserRepository users, Passwords passwords, TokenIssuer tokens) {
         return new AuthenticationService(users, passwords, tokens);
@@ -26,8 +26,8 @@ public class UseCaseConfiguration {
     @Bean SocialService socialService(SocialRepository social, PlatformTransactionManager transactions) {
         return transactional(new SocialService(social), transactions, "request", "decide", "remove", "device", "revoke");
     }
-    @Bean InternalUserService internalUserService(UserRepository users, SocialRepository social, PlatformTransactionManager transactions) {
-        return transactional(new InternalUserService(users, social), transactions, "block");
+    @Bean InternalUserService internalUserService(UserRepository users, SocialRepository social, UserEvents events, PlatformTransactionManager transactions) {
+        return transactional(new InternalUserService(users, social, events), transactions, "block");
     }
     private static <T> T transactional(T target, PlatformTransactionManager transactions, String... writes) {
         Properties attributes = new Properties();

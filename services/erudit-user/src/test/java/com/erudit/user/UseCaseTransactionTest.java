@@ -20,7 +20,7 @@ class UseCaseTransactionTest {
         var passwords = mock(Passwords.class);
         var social = mock(SocialRepository.class);
         var configuration = new UseCaseConfiguration();
-        configuration.userService(users, passwords, transactions).register("a@example.com", "A", "password", "LEARNER");
+        configuration.userService(users, passwords, mock(com.erudit.user.application.port.UserEvents.class), transactions).register("a@example.com", "A", "password", "LEARNER");
         verify(transactions).commit(registration);
         UUID owner = UUID.randomUUID(), request = UUID.randomUUID();
         doThrow(new IllegalArgumentException("Request not found")).when(social).decide(owner, request, true);
