@@ -10,7 +10,9 @@ public final class JdbcDomainEventPublisher implements DomainEventPublisher {
     public JdbcDomainEventPublisher(String producer,OutboxStore outbox,EventJson json){this.producer=producer;this.outbox=outbox;this.json=json;}
     public UUID publish(String topic,String aggregateId,String type,int version,UUID actor,Map<String,Object> payload){
         UUID id=UUID.randomUUID();
-        var envelope=new EventEnvelope(id,type,version,Instant.now(),producer,RequestContext.requestId(),actor,payload);
+        String correlation=RequestContext.requestId();
+        if(correlation==null)correlation=org.slf4j.MDC.get("requestId");
+        var envelope=new EventEnvelope(id,type,version,Instant.now(),producer,correlation,actor,payload);
         outbox.append(id,topic,aggregateId,json.write(envelope)); return id;
     }
 }

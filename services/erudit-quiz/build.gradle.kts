@@ -1,6 +1,10 @@
 apply(from = rootProject.file("gradle/service-conventions.gradle"))
 
 dependencies {
+    "testImplementation"("org.testcontainers:testcontainers-kafka:2.0.5")
+    "testImplementation"("org.springframework.boot:spring-boot-testcontainers")
+    "testImplementation"("org.springframework.boot:spring-boot-starter-webmvc-test")
+    "implementation"("org.springframework.boot:spring-boot-starter-kafka")
     "testImplementation"("com.tngtech.archunit:archunit:1.5.1")
     "implementation"(project(":platform:erudit-observability"))
     "implementation"(project(":platform:erudit-integration"))

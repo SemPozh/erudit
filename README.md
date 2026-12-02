@@ -2,10 +2,11 @@
 
 ЛР2 и ЛР3 завершены и сданы. Текущая работа — ЛР4: Kafka, файловый сервис,
 событийные уведомления и Clean Architecture. [Карта миграции и правила событий](docs/events/architecture.md),
+[события quiz/payment и асинхронный AI](docs/events/quiz-payment-ai.md),
 [открытые задачи](tasks/todo/). Kafka и [файловое хранилище MinIO](docs/file-service.md)
 входят в окружение Compose.
 
-Девять бизнес-сервисов, Gateway, Config Server, Eureka, восемь PostgreSQL,
+Девять бизнес-сервисов, Gateway, Config Server, Eureka, девять PostgreSQL,
 ClickHouse, три брокера Kafka и MinIO.
 Root Gradle — агрегатор и архитектурные/contract tests, без приложения, datasource
 и монолитного Docker image. Модули перечислены в `settings.gradle.kts`.
@@ -43,7 +44,7 @@ http://localhost:18089/swagger-ui/index.html. Секреты окружения 
 AI/payment/notificator работают локально, email/push/SMS не отправляются.
 Сервисные OpenAPI в `services/erudit-*/src/main/resources/static/openapi.yaml` —
 источник внешнего контракта. `docs/api/public-operations.json` фиксирует утверждённые
-88 method/path/operationId. Изменение списка требует явного обновления baseline.
+91 method/path/operationId. Изменение списка требует явного обновления baseline.
 
 История ЛР1 сохранена в Git и `docs/history/legacy-inventory.json`;
 старые aliases уже не входили в сервисные контракты после №93. Исторические

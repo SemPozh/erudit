@@ -3,3 +3,6 @@ spring:
     name: erudit-quiz
   config:
     import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+erudit:
+  events:
+    enabled: true

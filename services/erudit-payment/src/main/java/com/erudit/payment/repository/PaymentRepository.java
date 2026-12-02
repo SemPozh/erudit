@@ -12,8 +12,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class PaymentRepository {
     private final JdbcClient jdbc;
+    private final com.erudit.payment.adapter.out.event.PaymentEvents events;
     private final JdbcAggregateTemplate aggregates;
-    public PaymentRepository(JdbcClient jdbc, JdbcAggregateTemplate aggregates) {
+    public PaymentRepository(JdbcClient jdbc, JdbcAggregateTemplate aggregates, com.erudit.payment.adapter.out.event.PaymentEvents events) {
+        this.events=events;
         this.jdbc = jdbc;
         this.aggregates = aggregates;
     }
@@ -34,9 +36,9 @@ public class PaymentRepository {
         jdbc.sql("SELECT user_id FROM subscription_owners WHERE user_id=:user FOR UPDATE")
                 .param("user", userId).query(UUID.class).single();
     }
-    public Subscription save(Subscription value) { return aggregates.insert(value); }
-    public Subscription replace(Subscription value) { return aggregates.update(value); }
-    public Payment save(Payment value) { return aggregates.insert(value); }
+    public Subscription save(Subscription value) { var saved=aggregates.insert(value); events.changed(saved); return saved; }
+    public Subscription replace(Subscription value) { var saved=aggregates.update(value); events.changed(saved); return saved; }
+    public Payment save(Payment value) { var saved=aggregates.insert(value); events.paid(saved); return saved; }
     public Optional<Subscription> find(UUID id) {
         return jdbc.sql("SELECT * FROM subscriptions WHERE id=:id").param("id", id)
                 .query(Subscription.class).optional();
@@ -46,16 +48,17 @@ public class PaymentRepository {
                 .param("user", user).query(Subscription.class).optional();
     }
     public void expire(UUID user, Instant now) {
-        jdbc.sql("UPDATE subscriptions SET status='EXPIRED' WHERE user_id=:user AND status='ACTIVE' AND end_date<=:now")
-                .param("user", user).param("now", now.atOffset(java.time.ZoneOffset.UTC)).update();
+        jdbc.sql("UPDATE subscriptions SET status='EXPIRED' WHERE user_id=:user AND status='ACTIVE' AND end_date<=:now RETURNING *")
+                .param("user", user).param("now", now.atOffset(java.time.ZoneOffset.UTC)).query(Subscription.class).list().forEach(events::changed);
     }
     public int expireAll(Instant now) {
-        return jdbc.sql("UPDATE subscriptions SET status='EXPIRED' WHERE status='ACTIVE' AND end_date<=:now")
-                .param("now", now.atOffset(java.time.ZoneOffset.UTC)).update();
+        var changed=jdbc.sql("UPDATE subscriptions SET status='EXPIRED' WHERE status='ACTIVE' AND end_date<=:now RETURNING *")
+                .param("now", now.atOffset(java.time.ZoneOffset.UTC)).query(Subscription.class).list();
+        changed.forEach(events::changed); return changed.size();
     }
     public Subscription cancel(UUID id, Instant now) {
-        jdbc.sql("UPDATE subscriptions SET status='EXPIRED',provider_event_at=GREATEST(COALESCE(provider_event_at,:now),:now) WHERE id=:id")
-                .param("now",now.atOffset(java.time.ZoneOffset.UTC)).param("id", id).update();
+        jdbc.sql("UPDATE subscriptions SET status='EXPIRED',provider_event_at=GREATEST(COALESCE(provider_event_at,:now),:now) WHERE id=:id AND status='ACTIVE' RETURNING *")
+                .param("now",now.atOffset(java.time.ZoneOffset.UTC)).param("id", id).query(Subscription.class).list().forEach(events::changed);
         return find(id).orElseThrow();
     }
     public List<Payment> payments(UUID user, int page, int size) {

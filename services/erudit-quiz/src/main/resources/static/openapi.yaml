@@ -2,6 +2,32 @@ openapi: 3.0.3
 info: {"title": "Erudit Quiz API", "version": "2.0.0", "description": " Demo fixtures require the demo Compose profile. Reset: ./scripts/reset-demo.ps1. Stateful scenarios and IDs: docs/demo-runbook.md."}
 tags: [{name: Assessment}, {name: Learning Program}]
 paths:
+  /api/v1/ai/quiz-generations:
+    post:
+      tags: [Generation Operations]
+      operationId: requestQuizGeneration
+      x-task-id: 106
+      parameters: [{$ref: '#/components/parameters/UserId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/GenerationOperationRequest'}}}}
+      responses:
+        '202': {description: Durable asynchronous operation accepted, content: {application/json: {schema: {$ref: '#/components/schemas/GenerationOperationResponse'}}}}
+  /api/v1/ai/quiz-generations/{id}:
+    get:
+      tags: [Generation Operations]
+      operationId: getQuizGeneration
+      x-task-id: 106
+      parameters: [{$ref: '#/components/parameters/UserId'}, {name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Owner-scoped operation status, content: {application/json: {schema: {$ref: '#/components/schemas/GenerationOperationResponse'}}}}
+        '403': {description: Operation belongs to another author}
+        '404': {description: Operation not found}
+  /api/v1/competitions/{id}/finish:
+    post:
+      tags: [Competitions]
+      operationId: finishCompetition
+      x-task-id: 106
+      parameters: [{$ref: '#/components/parameters/UserId'}, {name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses: {'204': {description: Finished; repeated owner request has no additional effect}}
   /api/v1/competitions:
     post:
       tags: [Competitions]
@@ -91,6 +117,20 @@ components:
   parameters:
     UserId: {name: X-User-Id, in: header, required: false, schema: {type: string, format: uuid, default: '00000000-0000-0000-0000-000000000001'}}
   schemas:
+    GenerationOperationRequest:
+      type: object
+      required: [seed, sourceText]
+      properties:
+        seed: {type: string, minLength: 1, maxLength: 100}
+        sourceText: {type: string, minLength: 10, maxLength: 10000}
+    GenerationOperationResponse:
+      type: object
+      required: [id, status]
+      properties:
+        id: {type: string, format: uuid}
+        status: {type: string, enum: [PENDING, COMPLETED, FAILED]}
+        result: {type: object, additionalProperties: true, nullable: true}
+        errorCode: {type: string, nullable: true}
     CompetitionRequest:
       example: {"title":"Swagger competition"}
       type: "object"

@@ -491,8 +491,12 @@ services:
       <<: *java-env
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-server:8761/eureka/
+      DB_URL: jdbc:postgresql://ai-postgres:5432/erudit_ai
+      DB_USERNAME: ${AI_DB_USER:-erudit_ai}
+      DB_PASSWORD: ${AI_DB_PASSWORD:-erudit_ai}
     networks:
       - internal
+      - ai-db
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8086/actuator/health"]
@@ -501,10 +505,32 @@ services:
       retries: 30
       start_period: 30s
     depends_on:
+      ai-postgres: {condition: service_healthy}
       config-server:
         condition: service_healthy
       discovery-server:
         condition: service_healthy
+
+  ai-postgres:
+    image: postgres:17-alpine
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    environment:
+      POSTGRES_DB: erudit_ai
+      POSTGRES_USER: erudit_bootstrap
+      POSTGRES_PASSWORD: ${AI_DB_OWNER_PASSWORD:-local-ai-bootstrap}
+      APP_DB_USER: ${AI_DB_USER:-erudit_ai}
+      APP_DB_PASSWORD: ${AI_DB_PASSWORD:-erudit_ai}
+    volumes:
+      - ai_postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-domain.sh:/docker-entrypoint-initdb.d/10-domain.sh:ro
+    networks: [ai-db]
+    healthcheck:
+      test: [CMD-SHELL, 'PGPASSWORD="$$APP_DB_PASSWORD" psql -h 127.0.0.1 -U "$$APP_DB_USER" -d "$$POSTGRES_DB" -tAc "SELECT 1" > /dev/null']
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   user-service:
     hostname: user-service
@@ -703,6 +729,7 @@ services:
 
 
 volumes:
+  ai_postgres_data:
   file_postgres_data:
   minio_data:
   kafka_1_data:
@@ -719,6 +746,9 @@ volumes:
   content_postgres_data:
 
 networks:
+  ai-db:
+    name: ${COMPOSE_PROJECT_NAME:-erudit}-ai-db
+    internal: true
   edge:
     name: ${COMPOSE_PROJECT_NAME:-erudit}-edge
   internal:

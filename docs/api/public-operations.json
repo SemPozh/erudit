@@ -526,5 +526,23 @@
     "method": "GET",
     "path": "/api/v1/files/{id}/metadata",
     "operationId": "getFileMetadata"
+  },
+  {
+    "owner": "erudit-quiz",
+    "method": "POST",
+    "path": "/api/v1/ai/quiz-generations",
+    "operationId": "requestQuizGeneration"
+  },
+  {
+    "owner": "erudit-quiz",
+    "method": "GET",
+    "path": "/api/v1/ai/quiz-generations/{id}",
+    "operationId": "getQuizGeneration"
+  },
+  {
+    "owner": "erudit-quiz",
+    "method": "POST",
+    "path": "/api/v1/competitions/{id}/finish",
+    "operationId": "finishCompetition"
   }
 ]

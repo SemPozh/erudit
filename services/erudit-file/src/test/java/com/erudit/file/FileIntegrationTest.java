@@ -95,7 +95,7 @@ class FileIntegrationTest {
             assertThat(send(auth(base+"/"+id,token).GET()).statusCode()).isEqualTo(404);
             assertThat(jdbc.queryForObject("select state from files where id=?",String.class,UUID.fromString(id))).isEqualTo("DELETED");
             assertThat(jdbc.queryForObject("select count(*) from event_outbox where aggregate_id=?",Integer.class,id)).isEqualTo(2);
-            publisher.publish();
+            publisher.publish(); publisher.publish(); publisher.publish();
             var config=new HashMap<String,Object>(); config.put("bootstrap.servers",KAFKA.getBootstrapServers());
             config.put("group.id",UUID.randomUUID().toString()); config.put("auto.offset.reset","earliest");
             config.put("key.deserializer",StringDeserializer.class); config.put("value.deserializer",StringDeserializer.class);
@@ -146,7 +146,7 @@ class FileIntegrationTest {
                     .POST(HttpRequest.BodyPublishers.ofString(draft))).statusCode()).isEqualTo(403);
             content.getBean(com.erudit.content.service.ContentWorkflowService.class).moderate(contentId,"PUBLISHED",owner,null);
             assertThat(send(auth(base+"/api/v1/content/"+contentId,token).GET()).statusCode()).isEqualTo(200);
-            assertThat(send(auth(base+location,token).DELETE()).statusCode()).isEqualTo(204); publisher.publish();
+            assertThat(send(auth(base+location,token).DELETE()).statusCode()).isEqualTo(204); publisher.publish(); publisher.publish(); publisher.publish();
             long deadline=System.nanoTime()+Duration.ofSeconds(30).toNanos();
             var items=content.getBean(com.erudit.content.service.ContentItemService.class);
             while(items.get(contentId).fileId()!=null && System.nanoTime()<deadline) Thread.sleep(100);

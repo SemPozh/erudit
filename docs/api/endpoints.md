@@ -5,7 +5,7 @@
 
 ## Публичные операции через Gateway
 
-Всего: 88. UUID, query, тела, статусы и примеры — в Gateway Swagger.
+Всего: 91. UUID, query, тела, статусы и примеры — в Gateway Swagger.
 
 | Владелец | Метод | Путь | operationId |
 | --- | --- | --- | --- |
@@ -65,6 +65,9 @@
 | erudit-payment | GET | `/api/v1/subscriptions/plans` | `listSubscriptionPlans` |
 | erudit-payment | POST | `/api/v1/subscriptions/mobile/verify` | `verifyMobileReceipt` |
 | erudit-payment | POST | `/api/v1/payments/webhooks/{provider}` | `paymentWebhook` |
+| erudit-quiz | POST | `/api/v1/ai/quiz-generations` | `requestQuizGeneration` |
+| erudit-quiz | GET | `/api/v1/ai/quiz-generations/{id}` | `getQuizGeneration` |
+| erudit-quiz | POST | `/api/v1/competitions/{id}/finish` | `finishCompetition` |
 | erudit-quiz | POST | `/api/v1/competitions` | `createCompetition` |
 | erudit-quiz | POST | `/api/v1/competitions/{id}/invite` | `inviteCompetition` |
 | erudit-quiz | POST | `/api/v1/competitions/{id}/join` | `joinCompetition` |

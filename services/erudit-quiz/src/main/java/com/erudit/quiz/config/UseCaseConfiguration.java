@@ -13,11 +13,11 @@ public class UseCaseConfiguration {
     @Bean AssessmentService assessmentService(AssessmentRepository assessments, PlatformTransactionManager transactions) {
         return transactional(new AssessmentService(assessments), transactions, "start", "submit");
     }
-    @Bean QuizService quizService(QuizRepository quizzes, QuizGeneration generation, PlatformTransactionManager transactions) {
-        return transactional(new QuizService(quizzes, generation), transactions, "create", "start", "hint", "submit");
+    @Bean QuizService quizService(QuizRepository quizzes, PlatformTransactionManager transactions) {
+        return transactional(new QuizService(quizzes), transactions, "create", "start", "hint", "submit");
     }
     @Bean CompetitionService competitionService(CompetitionRepository competitions, CompetitionParticipants participants, PlatformTransactionManager transactions) {
-        return transactional(new CompetitionService(competitions, participants), transactions, "create", "invite", "join");
+        return transactional(new CompetitionService(competitions, participants), transactions, "create", "invite", "join", "finish");
     }
     private static <T> T transactional(T target, PlatformTransactionManager transactions, String... writes) {
         Properties attributes = new Properties();
