@@ -24,12 +24,14 @@ try{
         if($LASTEXITCODE -ne 0){throw 'Verified image build failed'}
     }
     Invoke-DemoCompose @("up","-d","--no-build","--wait","--wait-timeout","300")
+    . (Join-Path $PSScriptRoot 'smoke-auth.ps1')
+    $authHeaders=Get-SmokeHeaders -BaseUrl "http://localhost:$Port"
     # Container health precedes Eureka registration and Gateway's discovery cache.
     $ready=$false
     for($attempt=0;$attempt -lt 90;$attempt++){
         try{
             foreach($path in @('/api/v1/users','/api/v1/admin/users','/api/v1/admin/content/moderation','/api/v1/quizzes/daily','/api/v1/subscriptions/plans','/api/v1/notifications/templates')){
-                $null=Invoke-WebRequest "http://localhost:$Port$path" -TimeoutSec 5
+                $null=Invoke-WebRequest "http://localhost:$Port$path" -Headers $authHeaders -TimeoutSec 5
             }
             $ready=$true;break
         }catch{Start-Sleep -Seconds 2}

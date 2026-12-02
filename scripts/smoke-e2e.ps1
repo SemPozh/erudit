@@ -5,8 +5,10 @@ $catalog=Invoke-RestMethod "$BaseUrl/openapi/swagger-config"
 foreach($url in $catalog.urls){$documents+=(Invoke-WebRequest "$BaseUrl$($url.url)").Content|ConvertFrom-Json -AsHashtable -DateKind String}
 $userId=$null;$contentId=$null;$categoryId=$null
 try{
-    $user=Invoke-Contract POST '/api/v1/users/register' 201 @{email="e2e-$([guid]::NewGuid())@erudit.local";displayName='Gateway learner'}
-    $userId=$user.id;$headers['X-User-Id']=$userId
+    $email="e2e-$([guid]::NewGuid())@erudit.local"
+    $user=Invoke-Contract POST '/api/v1/users/register' 201 @{email=$email;displayName='Gateway learner';password='smoke-password';role='AUTHOR'}
+    $userId=$user.id;$learnerHeaders=Get-SmokeHeaders -BaseUrl $BaseUrl -Email $email -Password 'smoke-password'
+    $headers=$learnerHeaders
     $null=Invoke-Contract POST '/api/v1/users/verify' 204 @{token='demo-verification-token'}
     $null=Invoke-Contract PUT "/api/v1/users/$userId" 200 @{displayName='Updated Gateway learner'}
     $profile=Invoke-Contract GET "/api/v1/users/$userId"
@@ -30,12 +32,12 @@ try{
     Assert-Contract ($result.status -eq 'COMPLETED') 'Quiz was not completed'
     $competition=Invoke-Contract POST '/api/v1/competitions' 201 @{title='Gateway competition'}
     $null=Invoke-Contract POST "/api/v1/competitions/$($competition.id)/invite" 202 @{userId='00000000-0000-0000-0000-000000000002'}
-    $headers['X-User-Id']='00000000-0000-0000-0000-000000000002'
+    $headers=Get-SmokeHeaders -BaseUrl $BaseUrl -Email 'friend@erudit.local'
     $null=Invoke-Contract POST "/api/v1/competitions/$($competition.id)/join" 204
     $members=@(Invoke-Contract GET "/api/v1/competitions/$($competition.id)/leaderboard")
-    Assert-Contract (@($members|Where-Object{$_.userId -eq $headers['X-User-Id']}).Count -eq 1) 'Competition member missing'
+    Assert-Contract (@($members|Where-Object{$_.userId -eq '00000000-0000-0000-0000-000000000002'}).Count -eq 1) 'Competition member missing'
     $null=Invoke-Contract GET '/api/v1/ratings?period=ALL'
-    $headers['X-User-Id']=$userId
+    $headers=$learnerHeaders
     $subscription=Invoke-Contract POST '/api/v1/subscriptions' 201 @{plan='PREMIUM_MONTHLY';paymentMethodId='mock_card'}
     $premium=Invoke-Contract GET '/api/v1/content/11000000-0000-0000-0000-000000000003'
     Assert-Contract ($premium.data.body -ne 'Premium content') 'Premium entitlement did not reach Content'
@@ -51,7 +53,7 @@ try{
     $null=Invoke-Contract GET '/api/v1/admin/audit'
     $null=Invoke-Contract POST "/api/v1/subscriptions/$($subscription.data.id)/cancel" 200
     $null=Invoke-Contract DELETE "/api/v1/content/$contentId" 204;$contentId=$null
-    Write-Output "Gateway E2E passed: $($cases.Count) steps without Authorization or database access."
+    Write-Output "Gateway E2E passed: $($cases.Count) steps with public JWT login and no database access."
 }catch{$cases[$activeCase]=$_.Exception.Message;throw}finally{
     $lines=@('# Gateway E2E results','','Reproduce: reset-demo.ps1; smoke-e2e.ps1; smoke-resilience.ps1','','| Step | Result |','| --- | --- |')
     foreach($entry in $cases.GetEnumerator()){$state=if($null -eq $entry.Value){'PASS'}else{'FAIL: '+$entry.Value};$lines+="| $($entry.Key) | $state |"}
@@ -63,5 +65,5 @@ try{
     # Only own temporary user/content; reports and attempts may retain domain-local UUID references.
     if($contentId){try{$null=Invoke-WebRequest "$BaseUrl/api/v1/content/$contentId" -Method Delete -Headers $headers}catch{Write-Warning 'Own content cleanup failed'}}
     if($categoryId){Write-Host "Category $categoryId remains referenced by archived content; demo reset removes it."}
-    if($userId){try{$null=Invoke-WebRequest "$BaseUrl/api/v1/users/$userId" -Method Delete}catch{Write-Warning 'Own user cleanup failed'}}
+    if($userId){try{$null=Invoke-WebRequest "$BaseUrl/api/v1/users/$userId" -Method Delete -Headers $learnerHeaders}catch{Write-Warning 'Own user cleanup failed'}}
 }

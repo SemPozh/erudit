@@ -27,9 +27,11 @@ try{
     }
     Invoke-PlatformCompose @("restart","user-service")
     Invoke-PlatformCompose @("up","-d","--no-build","--wait","--wait-timeout","180","user-service")
+    . (Join-Path $PSScriptRoot 'smoke-auth.ps1')
+    $authHeaders=Get-SmokeHeaders -BaseUrl "http://localhost:$Port"
     $ready=$false
     for($attempt=0;$attempt -lt 60;$attempt++){
-        try{$users=Invoke-RestMethod "http://localhost:$Port/api/v1/users" -TimeoutSec 5;if($users.Count -ne 1){throw "Demo fixtures leaked into normal profile"};$ready=$true;break}catch{Start-Sleep -Seconds 2}
+        try{$users=Invoke-RestMethod "http://localhost:$Port/api/v1/users" -Headers $authHeaders -TimeoutSec 5;if($users.Count -ne 1){throw "Demo fixtures leaked into normal profile"};$ready=$true;break}catch{Start-Sleep -Seconds 2}
     }
     if(-not $ready){throw "Normal User API did not recover after restart"}
     Write-Output "Platform smoke passed: 19 healthy containers, Gateway-only public ports, normal fixtures, User restart without rebuild."
