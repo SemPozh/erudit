@@ -5,7 +5,7 @@
 
 ## Публичные операции через Gateway
 
-Всего: 83. UUID, query, тела, статусы и примеры — в Gateway Swagger.
+Всего: 88. UUID, query, тела, статусы и примеры — в Gateway Swagger.
 
 | Владелец | Метод | Путь | operationId |
 | --- | --- | --- | --- |
@@ -42,6 +42,10 @@
 | erudit-event-receiver | POST | `/api/v1/events` | `ingestEvent` |
 | erudit-event-receiver | POST | `/api/v1/events/batch` | `ingestEventBatch` |
 | erudit-event-receiver | GET | `/api/v1/analytics/{metric}` | `getAnalyticsMetric` |
+| erudit-file | POST | `/api/v1/files` | `uploadFile` |
+| erudit-file | GET | `/api/v1/files/{id}` | `downloadFile` |
+| erudit-file | DELETE | `/api/v1/files/{id}` | `deleteFile` |
+| erudit-file | GET | `/api/v1/files/{id}/metadata` | `getFileMetadata` |
 | erudit-notificator | GET | `/api/v1/notifications/preferences` | `getPreferences` |
 | erudit-notificator | PUT | `/api/v1/notifications/preferences` | `updatePreferences` |
 | erudit-notificator | GET | `/api/v1/notifications` | `listNotifications` |
@@ -118,7 +122,7 @@
 | Владелец | Метод/путь | Доступ |
 | --- | --- | --- |
 | Gateway | GET `/swagger-ui/index.html`, `/swagger-ui/**` | public |
-| Gateway | GET `/openapi/swagger-config`, `/openapi/{service-name}` | public; 8 business specs |
+| Gateway | GET `/openapi/swagger-config`, `/openapi/{service-name}` | public; 9 business specs |
 | Все приложения | GET `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness`, `/actuator/info`, `/actuator/prometheus` | извне только Gateway |
 | Config Server | GET `/{application}/{profile}` | частная сеть; native repository |
 | Eureka | GET `/`, `/eureka/apps`, `/eureka/apps/{app}`; регистрация/heartbeat через Eureka client | частная сеть |

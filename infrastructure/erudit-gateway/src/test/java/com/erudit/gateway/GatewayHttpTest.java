@@ -152,7 +152,7 @@ class GatewayHttpTest {
 
     @Test void allExistingPublicContractPathsHaveExactlyOneDiscoveryRoute() throws Exception {
         var configured = routes.getRoutes().collectList().block();
-        assertThat(configured).hasSize(7).allSatisfy(route -> assertThat(route.getUri().getScheme()).isEqualTo("lb"));
+        assertThat(configured).hasSize(8).allSatisfy(route -> assertThat(route.getUri().getScheme()).isEqualTo("lb"));
         try (var contracts = Files.walk(Path.of(System.getProperty("service.contracts.root")))) {
             for (Path contract : contracts.filter(path -> path.endsWith("src/main/resources/static/openapi.yaml")).toList()) {
                 for (String line : Files.readAllLines(contract)) {
@@ -175,7 +175,7 @@ class GatewayHttpTest {
         var config = send(request("/openapi/swagger-config").GET().build());
         assertThat(config.statusCode()).isEqualTo(200);
         var urls = mapper.readTree(config.body()).get("urls");
-        assertThat(urls.size()).isEqualTo(8);
+        assertThat(urls.size()).isEqualTo(9);
         for (var url : urls) {
             var response = send(request(url.get("url").asText()).GET().build());
             assertThat(response.statusCode()).isEqualTo(200);

@@ -27,7 +27,7 @@ def render():
              '## Платформа и диагностика', '',
              '| Владелец | Метод/путь | Доступ |', '| --- | --- | --- |',
              '| Gateway | GET `/swagger-ui/index.html`, `/swagger-ui/**` | public |',
-             '| Gateway | GET `/openapi/swagger-config`, `/openapi/{service-name}` | public; 8 business specs |',
+             '| Gateway | GET `/openapi/swagger-config`, `/openapi/{service-name}` | public; 9 business specs |',
              '| Все приложения | GET `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness`, `/actuator/info`, `/actuator/prometheus` | извне только Gateway |',
              '| Config Server | GET `/{application}/{profile}` | частная сеть; native repository |',
              '| Eureka | GET `/`, `/eureka/apps`, `/eureka/apps/{app}`; регистрация/heartbeat через Eureka client | частная сеть |', '',

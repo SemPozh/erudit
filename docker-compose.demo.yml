@@ -31,3 +31,7 @@ services:
     profiles: [demo]
     environment:
       SPRING_PROFILES_ACTIVE: demo
+  file-service:
+    profiles: [demo]
+    environment:
+      SPRING_PROFILES_ACTIVE: demo

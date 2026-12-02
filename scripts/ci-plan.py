@@ -1,6 +1,6 @@
 """Conservative test impact graph; the root architectural/contract gate is unconditional."""
 import argparse, json, re, subprocess
-APPS = ['user','content','quiz','event-receiver','ai-platform','notificator','payment','admin']
+APPS = ['user','content','quiz','event-receiver','ai-platform','notificator','payment','admin','file']
 INFRA = ['gateway','config-server','discovery-server']
 LIBS = ['integration','observability']
 ALL = ['root'] + APPS + INFRA + LIBS

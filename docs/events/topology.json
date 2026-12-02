@@ -884,6 +884,15 @@
         "SubscriptionChangedV1"
       ],
       "migration": "Task 106 retains expiry job and writes Outbox in expiry transaction."
+    },
+    {
+      "service": "erudit-file",
+      "path": "services/erudit-file/src/main/java/com/erudit/file/adapter/in/jobs/FileRecovery.java",
+      "count": 1,
+      "events": [
+        "FileDeletedV1"
+      ],
+      "migration": "Task 103 recovers stale uploads/deletions without losing metadata."
     }
   ]
 }

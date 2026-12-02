@@ -2,10 +2,11 @@
 
 ЛР2 и ЛР3 завершены и сданы. Текущая работа — ЛР4: Kafka, файловый сервис,
 событийные уведомления и Clean Architecture. [Карта миграции и правила событий](docs/events/architecture.md),
-[открытые задачи](tasks/todo/). Инфраструктура Kafka/MinIO внедряется следующими
-задачами; описанное ниже окружение остаётся рабочей базой.
+[открытые задачи](tasks/todo/). Kafka и [файловое хранилище MinIO](docs/file-service.md)
+входят в окружение Compose.
 
-Восемь бизнес-сервисов, Gateway, Config Server, Eureka, семь PostgreSQL и ClickHouse.
+Девять бизнес-сервисов, Gateway, Config Server, Eureka, восемь PostgreSQL,
+ClickHouse, три брокера Kafka и MinIO.
 Root Gradle — агрегатор и архитектурные/contract tests, без приложения, datasource
 и монолитного Docker image. Модули перечислены в `settings.gradle.kts`.
 
@@ -20,7 +21,7 @@ Root Gradle — агрегатор и архитектурные/contract tests,
 Java 25, Docker Compose v2 и PowerShell 7.5+. Обычное окружение:
 `docker compose up --build -d --wait`, Gateway/Swagger на порту 8089.
 Для метаданных локальных образов используйте `scripts/build-images.ps1`:
-он фиксирует Git SHA, UTC, dirty-state и проверяет UID 10001 всех 11 приложений.
+он фиксирует Git SHA, UTC, dirty-state и проверяет UID 10001 всех 12 приложений.
 После сборки: `docker compose up -d --no-build --wait`.
 
 Demo — отдельный проект erudit-demo на порту 18089; reset разрешён только этому
@@ -41,7 +42,7 @@ http://localhost:18089/swagger-ui/index.html. Секреты окружения 
 AI/payment/notificator работают локально, email/push/SMS не отправляются.
 Сервисные OpenAPI в `services/erudit-*/src/main/resources/static/openapi.yaml` —
 источник внешнего контракта. `docs/api/public-operations.json` фиксирует утверждённые
-84 method/path/operationId. Изменение списка требует явного обновления baseline.
+88 method/path/operationId. Изменение списка требует явного обновления baseline.
 
 История ЛР1 сохранена в Git и `docs/history/legacy-inventory.json`;
 старые aliases уже не входили в сервисные контракты после №93. Исторические
