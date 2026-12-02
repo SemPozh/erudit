@@ -2,6 +2,7 @@ apply(from = rootProject.file("gradle/service-conventions.gradle"))
 
 dependencies {
     "testImplementation"(project(":infrastructure:erudit-gateway"))
+    "testImplementation"(project(":services:erudit-content"))
     "implementation"("io.minio:minio:8.6.0")
     "implementation"("org.springframework.boot:spring-boot-starter-kafka")
     "testImplementation"("com.tngtech.archunit:archunit:1.5.1")

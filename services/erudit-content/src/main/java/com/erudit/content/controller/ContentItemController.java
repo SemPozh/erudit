@@ -27,7 +27,7 @@ public class ContentItemController implements ContentApi {
 
     @Override
     public ResponseEntity<ContentResponse> createContent(ContentRequest request) {
-        ContentItem item = service.create(draft(request));
+        ContentItem item = service.create(draft(request), actor());
         return ResponseEntity.created(URI.create("/api/v1/content/" + item.id())).body(response(item));
     }
 
@@ -50,10 +50,12 @@ public class ContentItemController implements ContentApi {
     @Override public ResponseEntity<FormatListResponse> listFormats() { return ResponseEntity.ok(new FormatListResponse(service.formats())); }
 
     @Override public ResponseEntity<ContentResponse> updateContent(UUID id, ContentRequest request) {
-        return ResponseEntity.ok(response(service.update(id, draft(request))));
+        return ResponseEntity.ok(response(service.update(id, draft(request), actor())));
     }
 
     @Override public ResponseEntity<Void> archiveContent(UUID id) { service.archive(id); return ResponseEntity.noContent().build(); }
+
+    private UUID actor() { String value=request.getHeader("X-User-Id"); return value==null ? null : UUID.fromString(value); }
 
     private boolean hasPremium() { return premium.premiumFor(request.getHeader("X-User-Id")); }
 
@@ -65,7 +67,7 @@ public class ContentItemController implements ContentApi {
 
     private static ContentItemService.Draft draft(ContentRequest value) {
         return new ContentItemService.Draft(value.getCategoryId(), value.getType().getValue(), value.getTitle(),
-                value.getDescription(), value.getBody(), value.getMediaUrl(), value.getDifficulty().getValue(),
+                value.getDescription(), value.getBody(), value.getFileId(), value.getDifficulty().getValue(),
                 value.getEstimatedMinutes(), value.getPremiumLocked(), value.getTags());
     }
 
@@ -75,6 +77,6 @@ public class ContentItemController implements ContentApi {
         return new ContentDataResponse(item.categoryId(), ContentDataResponse.TypeEnum.fromValue(item.type()), item.title(),
                 item.description(), item.body(), ContentDataResponse.DifficultyEnum.fromValue(item.difficulty()),
                 item.estimatedMinutes(), item.premiumLocked(), item.tags(), item.id(), item.status(),
-                item.createdAt().atOffset(ZoneOffset.UTC)).mediaUrl(item.mediaUrl());
+                item.createdAt().atOffset(ZoneOffset.UTC)).fileId(item.fileId()).downloadUrl(item.fileId()==null ? null : "/api/v1/files/"+item.fileId());
     }
 }

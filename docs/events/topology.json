@@ -608,6 +608,13 @@
       "target": "erudit-file",
       "mode": "sync",
       "reason": "Check ownership and MIME before linking file in task 104."
+    },
+    {
+      "id": "content-file-metadata",
+      "source": "erudit-content",
+      "target": "erudit-file",
+      "mode": "sync",
+      "reason": "Immediate file eligibility query; deletion lifecycle remains asynchronous."
     }
   ],
   "httpOperations": [
@@ -775,6 +782,15 @@
       "route": "/internal/v1/users/{id}",
       "decision": "sync",
       "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-content/src/main/java/com/erudit/content/adapter/out/http/FileClient.java",
+      "context": "contentFiles",
+      "target": "erudit-file",
+      "method": "GET",
+      "route": "/api/v1/files/{id}/metadata",
+      "decision": "sync",
+      "reason": "Task 104 verifies owner and MIME before committing a file reference."
     }
   ],
   "clientImports": [

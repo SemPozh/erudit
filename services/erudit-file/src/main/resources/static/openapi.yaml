@@ -1,5 +1,5 @@
 openapi: 3.0.3
-info: {title: Erudit File API, version: 4.0.0, description: 'Private owner-scoped files. Upload limit 20 MiB; PNG, JPEG, PDF and plain text.'}
+info: {title: Erudit File API, version: 4.0.0, description: 'Private owner-scoped files. Upload limit 20 MiB; PNG, JPEG, PDF, plain text, MP3 and MP4.'}
 servers: [{url: /}]
 security: [{bearerAuth: []}]
 tags: [{name: Files}]

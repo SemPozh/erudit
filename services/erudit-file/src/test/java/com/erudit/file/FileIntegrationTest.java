@@ -33,6 +33,7 @@ import static org.assertj.core.api.Assertions.*;
 
 @Testcontainers
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
+        "spring.application.name=erudit-file",
         "spring.config.name=isolated-test", "spring.cloud.config.enabled=false", "eureka.client.enabled=false",
         "spring.main.web-application-type=servlet", "spring.cloud.gateway.server.webflux.enabled=false",
         "spring.autoconfigure.exclude=org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration,org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration,org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration,org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterAutoConfiguration,org.springframework.boot.security.autoconfigure.actuate.web.servlet.ManagementWebSecurityAutoConfiguration",
@@ -42,6 +43,7 @@ import static org.assertj.core.api.Assertions.*;
 class FileIntegrationTest {
     static final String SECRET="local-erudit-jwt-secret-at-least-32-bytes";
     @Container static final PostgreSQLContainer PG=new PostgreSQLContainer("postgres:17-alpine");
+    @Container static final PostgreSQLContainer CONTENT_PG=new PostgreSQLContainer("postgres:17-alpine");
     @Container static final GenericContainer<?> MINIO=new GenericContainer<>(new org.testcontainers.images.builder.ImageFromDockerfile()
             .withFileFromPath("Dockerfile",java.nio.file.Path.of("../../docker/minio/Dockerfile")))
             .withEnv("MINIO_ROOT_USER","integration-user").withEnv("MINIO_ROOT_PASSWORD","integration-secret")
@@ -92,7 +94,7 @@ class FileIntegrationTest {
             assertThat(send(auth(base+"/"+id,token).DELETE()).statusCode()).isEqualTo(204);
             assertThat(send(auth(base+"/"+id,token).GET()).statusCode()).isEqualTo(404);
             assertThat(jdbc.queryForObject("select state from files where id=?",String.class,UUID.fromString(id))).isEqualTo("DELETED");
-            assertThat(jdbc.queryForObject("select count(*) from event_outbox",Integer.class)).isEqualTo(2);
+            assertThat(jdbc.queryForObject("select count(*) from event_outbox where aggregate_id=?",Integer.class,id)).isEqualTo(2);
             publisher.publish();
             var config=new HashMap<String,Object>(); config.put("bootstrap.servers",KAFKA.getBootstrapServers());
             config.put("group.id",UUID.randomUUID().toString()); config.put("auto.offset.reset","earliest");
@@ -101,11 +103,58 @@ class FileIntegrationTest {
                 consumer.subscribe(List.of("file.events")); var events=new ArrayList<String>();
                 long deadline=System.nanoTime()+Duration.ofSeconds(30).toNanos();
                 while(events.size()<2 && System.nanoTime()<deadline) consumer.poll(Duration.ofMillis(500)).forEach(record->{
-                    assertThat(record.key()).isEqualTo(id); events.add(record.value());
+                    if(record.key().equals(id))events.add(record.value());
                 });
                 assertThat(events).hasSize(2); assertThat(String.join("",events)).contains("FileStored","FileDeleted");
-                assertThat(jdbc.queryForObject("select count(*) from event_outbox where published_at is not null",Integer.class)).isEqualTo(2);
+                assertThat(jdbc.queryForObject("select count(*) from event_outbox where published_at is not null and aggregate_id=?",Integer.class,id)).isEqualTo(2);
             }
+        }
+    }
+
+    @Test void contentAttachmentFollowsFileDeletionThroughKafkaAndGateway() throws Exception {
+        String servletExclusions="org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration,org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration,org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration,org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterAutoConfiguration,org.springframework.boot.security.autoconfigure.actuate.web.servlet.ManagementWebSecurityAutoConfiguration";
+        try(var content=new SpringApplicationBuilder(com.erudit.content.ServiceApplication.class).web(WebApplicationType.SERVLET).run(
+                "--server.port=0","--spring.config.name=isolated-test","--spring.cloud.config.enabled=false","--eureka.client.enabled=false",
+                "--spring.autoconfigure.exclude="+servletExclusions,"--spring.main.web-application-type=servlet",
+                "--spring.cloud.gateway.server.webflux.enabled=false","--spring.datasource.url="+CONTENT_PG.getJdbcUrl(),
+                "--spring.datasource.username="+CONTENT_PG.getUsername(),"--spring.datasource.password="+CONTENT_PG.getPassword(),
+                "--spring.flyway.locations=filesystem:../erudit-content/src/main/resources/db/migration",
+                "--erudit.events.enabled=true","--erudit.files.consumer.enabled=true","--erudit.events.outbox-delay=PT1H",
+                "--spring.kafka.bootstrap-servers="+KAFKA.getBootstrapServers(),"--spring.kafka.consumer.auto-offset-reset=earliest",
+                "--spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer",
+                "--spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer",
+                "--spring.cloud.openfeign.client.config.contentFiles.url=http://localhost:"+port);
+            var gateway=new SpringApplicationBuilder(com.erudit.gateway.ServiceApplication.class).web(WebApplicationType.REACTIVE).run(
+                "--server.port=0","--spring.config.name=isolated-test","--spring.cloud.config.enabled=false","--eureka.client.enabled=false",
+                "--spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration",
+                "--spring.cloud.gateway.server.webflux.enabled=true","--spring.main.web-application-type=reactive",
+                "--spring.cloud.discovery.client.simple.instances.erudit-file[0].uri=http://localhost:"+port,
+                "--spring.cloud.discovery.client.simple.instances.erudit-content[0].uri=http://localhost:"+content.getEnvironment().getProperty("local.server.port"),
+                "--erudit.jwt.secret="+SECRET,"--erudit.jwt.issuer=erudit-user")) {
+            String base="http://localhost:"+gateway.getEnvironment().getProperty("local.server.port");
+            UUID owner=UUID.randomUUID(); String token=token(owner,"AUTHOR");
+            byte[] data="Content attachment".getBytes(StandardCharsets.UTF_8);
+            var upload=upload(base+"/api/v1/files",token,"text/plain",data); assertThat(upload.statusCode()).isEqualTo(201);
+            String location=upload.headers().firstValue("location").orElseThrow(),id=location.substring(location.lastIndexOf('/')+1);
+            String draft="{\"categoryId\":\"10000000-0000-0000-0000-000000000001\",\"type\":\"ARTICLE\",\"title\":\"Attachment\",\"description\":\"Description\",\"body\":\"Source fact.\",\"difficulty\":\"BEGINNER\",\"estimatedMinutes\":1,\"premiumLocked\":false,\"tags\":[],\"fileId\":\""+id+"\"}";
+            var created=send(auth(base+"/api/v1/content",token).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(draft)));
+            assertThat(created.statusCode()).as(new String(created.body(),StandardCharsets.UTF_8)).isEqualTo(201);
+            var mapper=new tools.jackson.databind.ObjectMapper(); var doc=mapper.readTree(created.body()).get("data");
+            UUID contentId=UUID.fromString(doc.get("id").asText());
+            assertThat(send(auth(base+doc.get("downloadUrl").asText(),token).GET()).body()).isEqualTo(data);
+            assertThat(send(auth(base+"/api/v1/content",token(UUID.randomUUID(),"AUTHOR")).header("Content-Type","application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(draft))).statusCode()).isEqualTo(403);
+            content.getBean(com.erudit.content.service.ContentWorkflowService.class).moderate(contentId,"PUBLISHED",owner,null);
+            assertThat(send(auth(base+"/api/v1/content/"+contentId,token).GET()).statusCode()).isEqualTo(200);
+            assertThat(send(auth(base+location,token).DELETE()).statusCode()).isEqualTo(204); publisher.publish();
+            long deadline=System.nanoTime()+Duration.ofSeconds(30).toNanos();
+            var items=content.getBean(com.erudit.content.service.ContentItemService.class);
+            while(items.get(contentId).fileId()!=null && System.nanoTime()<deadline) Thread.sleep(100);
+            assertThat(items.get(contentId).fileId()).isNull();
+            var finalDoc=mapper.readTree(send(auth(base+"/api/v1/content/"+contentId,token).GET()).body()).get("data");
+            assertThat(finalDoc.get("downloadUrl").isNull()).isTrue();
+            assertThat(send(auth(base+"/api/v1/content",token).header("Content-Type","application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(draft))).statusCode()).isEqualTo(400);
         }
     }
 
@@ -140,9 +189,12 @@ class FileIntegrationTest {
             .header("X-User-Id",UUID.randomUUID().toString()); }
     HttpResponse<byte[]> send(HttpRequest.Builder request) throws Exception { return http.send(request.timeout(Duration.ofSeconds(30)).build(),HttpResponse.BodyHandlers.ofByteArray()); }
     String token(UUID owner) throws Exception {
+        return token(owner,"LEARNER");
+    }
+    String token(UUID owner,String role) throws Exception {
         var encoder=Base64.getUrlEncoder().withoutPadding();
         String header=encoder.encodeToString("{\"alg\":\"HS256\"}".getBytes(StandardCharsets.UTF_8));
-        String claims=encoder.encodeToString(("{\"sub\":\""+owner+"\",\"iss\":\"erudit-user\",\"roles\":[\"LEARNER\"],\"exp\":"+(Instant.now().getEpochSecond()+3600)+"}").getBytes(StandardCharsets.UTF_8));
+        String claims=encoder.encodeToString(("{\"sub\":\""+owner+"\",\"iss\":\"erudit-user\",\"roles\":[\""+role+"\"],\"exp\":"+(Instant.now().getEpochSecond()+3600)+"}").getBytes(StandardCharsets.UTF_8));
         Mac mac=Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(SECRET.getBytes(StandardCharsets.UTF_8),"HmacSHA256"));
         return header+"."+claims+"."+encoder.encodeToString(mac.doFinal((header+"."+claims).getBytes(StandardCharsets.UTF_8)));
     }

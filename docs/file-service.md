@@ -5,7 +5,7 @@
 GET `/{id}/metadata`, DELETE `/{id}`. Все операции требуют Bearer JWT.
 Gateway заменяет `X-User-Id` значением `sub`; чтение и удаление разрешены владельцу.
 
-Лимит файла — 20 MiB; MIME allowlist: PNG, JPEG, PDF, text/plain. Проверяется
+Лимит файла — 20 MiB; MIME allowlist: PNG, JPEG, PDF, text/plain, MP3, MP4. Проверяется
 заявленный MIME, а не содержимое документа. Имя нормализуется, пути и управляющие
 символы удаляются. SHA-256 вычисляется при передаче в MinIO. Servlet сохраняет
 multipart на диск; MinIO SDK использует ограниченные части по 5 MiB. Скачивание

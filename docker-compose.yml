@@ -302,8 +302,6 @@ services:
     networks:
       - internal
       - content-db
-    volumes:
-      - content_media_data:/app/data/media
     depends_on:
       config-server:
         condition: service_healthy
