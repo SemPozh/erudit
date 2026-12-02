@@ -46,12 +46,34 @@ class SubscriptionIntegrationTest {
     private final tools.jackson.databind.json.JsonMapper json = tools.jackson.databind.json.JsonMapper.builder().build();
     @Autowired PaymentRepository repository;
     @MockitoBean UserClient users;
+    @MockitoBean com.erudit.integration.event.DomainEventPublisher domainEvents;
     @TestConfiguration static class TimeConfiguration {
         @Bean @Primary Clock fixedClock() { return Clock.fixed(NOW, ZoneOffset.UTC); }
     }
     @BeforeEach void reset() {
+        jdbc.execute("TRUNCATE event_outbox");
         jdbc.execute("TRUNCATE payment_provider_events, payments, subscriptions, subscription_owners CASCADE");
         when(users.get(any())).thenAnswer(call -> new UserLookup(call.getArgument(0), "Demo", true));
+    }
+    @Test void webhookOutboxIsAtomicAndDuplicateDeliveryDoesNotRepublish() {
+        var actual=new com.erudit.integration.event.JdbcDomainEventPublisher("erudit-payment",
+                new com.erudit.integration.event.JdbcOutboxStore(org.springframework.jdbc.core.simple.JdbcClient.create(jdbc)),
+                new com.erudit.integration.event.EventJson(json));
+        when(domainEvents.publish(any(),any(),any(),anyInt(),any(),any())).thenAnswer(call->actual.publish(
+                call.getArgument(0),call.getArgument(1),call.getArgument(2),call.getArgument(3),call.getArgument(4),call.getArgument(5)));
+        var subscription=service.create(USER,"PREMIUM_MONTHLY","mock");
+        var event=event(subscription.id(),"atomic-renew","RENEWED",NOW.plusSeconds(1));
+        long before=jdbc.queryForObject("select count(*) from event_outbox",Long.class);
+        jdbc.execute("alter table event_outbox add constraint reject_paid check(payload->>'eventType'<>'PaymentSucceeded') not valid");
+        try { assertThatThrownBy(()->deliver(event)).isInstanceOf(RuntimeException.class); }
+        finally { jdbc.execute("alter table event_outbox drop constraint reject_paid"); }
+        assertThat(repository.find(subscription.id()).orElseThrow().endDate()).isEqualTo(subscription.endDate());
+        assertThat(repository.paymentCount(USER)).isOne();
+        assertThat(jdbc.queryForObject("select count(*) from event_outbox",Long.class)).isEqualTo(before);
+        assertThat(jdbc.queryForObject("select count(*) from payment_provider_events",Integer.class)).isZero();
+        deliver(event);deliver(event);
+        assertThat(jdbc.queryForObject("select count(*) from event_outbox",Long.class)).isEqualTo(before+2);
+        assertThat(repository.paymentCount(USER)).isEqualTo(2);
     }
     @Test void supportsSwaggerPurchaseCurrentHistoryCancelAndEntitlement() throws Exception {
         mvc.perform(get("/openapi.yaml")).andExpect(status().isOk());

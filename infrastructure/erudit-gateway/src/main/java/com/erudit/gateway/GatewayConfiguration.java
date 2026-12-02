@@ -22,7 +22,7 @@ public class GatewayConfiguration {
                 .route("content", r -> r.path("/api/v1/content/**", "/api/v1/media/**")
                         .uri("lb://erudit-content"))
                 .route("quiz", r -> r.path("/api/v1/assessments/**", "/api/v1/learning-program/**", "/api/v1/quizzes/**",
-                        "/api/v1/quiz-attempts/**", "/api/v1/competitions/**", "/api/v1/ratings/**").uri("lb://erudit-quiz"))
+                        "/api/v1/ai/quiz-generations/**", "/api/v1/quiz-attempts/**", "/api/v1/competitions/**", "/api/v1/ratings/**").uri("lb://erudit-quiz"))
                 .route("payment", r -> r.path("/api/v1/subscriptions/**", "/api/v1/payments/**")
                         .uri("lb://erudit-payment"))
                 .route("notification", r -> r.path("/api/v1/notifications/**").uri("lb://erudit-notificator"))

@@ -1,6 +1,7 @@
 package com.erudit.integration.event;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.util.Map;
@@ -35,5 +36,23 @@ class KafkaRoundTripTestcontainersTest {
             consumer.subscribe(java.util.List.of("sdk.events"));var records=consumer.poll(Duration.ofSeconds(10));
             assertThat(records).anySatisfy(record->{assertThat(record.key()).isEqualTo("aggregate-1");assertThat(record.value()).isEqualTo("payload");});
         } finally {template.destroy();producer.destroy();}
+    }
+    @Test void pausedBrokerFailsBoundedlyAndDeliveryRecoversAfterResume() throws Exception {
+        var config=new java.util.HashMap<String,Object>();
+        config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,KAFKA.getBootstrapServers());
+        config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG,StringSerializer.class);
+        config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG,StringSerializer.class);
+        config.put(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG,1500);
+        config.put(ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG,500);
+        config.put(ProducerConfig.MAX_BLOCK_MS_CONFIG,1500);
+        var producer=new DefaultKafkaProducerFactory<String,String>(config);var template=new KafkaTemplate<>(producer);
+        try {
+            template.send("sdk.outage","owner","before").get();
+            KAFKA.getDockerClient().pauseContainerCmd(KAFKA.getContainerId()).exec();
+            try { assertThatThrownBy(()->template.send("sdk.outage","owner","during").get(5,java.util.concurrent.TimeUnit.SECONDS))
+                    .isInstanceOf(Exception.class); }
+            finally { KAFKA.getDockerClient().unpauseContainerCmd(KAFKA.getContainerId()).exec(); }
+            assertThat(template.send("sdk.outage","owner","after").get(10,java.util.concurrent.TimeUnit.SECONDS).getRecordMetadata().topic()).isEqualTo("sdk.outage");
+        } finally { template.destroy();producer.destroy(); }
     }
 }

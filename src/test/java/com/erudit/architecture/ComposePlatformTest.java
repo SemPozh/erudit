@@ -20,7 +20,7 @@ class ComposePlatformTest {
                 assertThat(entry.getKey()).isIn("gateway", "discovery-server");
             }
         }
-        assertThat(applications).isEqualTo(12);assertThat(databases).isEqualTo(14);
+        assertThat(applications).isEqualTo(12);assertThat(databases).isEqualTo(15);
         assertThat(services).containsKeys("kafka-1","kafka-2","kafka-3","kafka-init");
         for(String broker:List.of("kafka-1","kafka-2","kafka-3")){
             var environment=map(map(services.get(broker)).get("environment"));

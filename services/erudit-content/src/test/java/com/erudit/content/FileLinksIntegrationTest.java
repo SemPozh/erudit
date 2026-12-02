@@ -77,7 +77,7 @@ class FileLinksIntegrationTest {
             sql.execute("insert into content values('"+id+"','10000000-0000-0000-0000-000000000001','ARTICLE','Old','Description','Body','/api/v1/media/"+media+"','BEGINNER',1,false,'PUBLISHED',now(),now())");
             var upgrade=org.flywaydb.core.Flyway.configure().dataSource(PG.getJdbcUrl(),PG.getUsername(),PG.getPassword())
                     .schemas(schema).defaultSchema(schema).locations(location).load();
-            assertThat(upgrade.migrate().migrationsExecuted).isOne(); assertThat(upgrade.migrate().migrationsExecuted).isZero();
+            assertThat(upgrade.migrate().migrationsExecuted).isEqualTo(2); assertThat(upgrade.migrate().migrationsExecuted).isZero();
             try(var row=sql.executeQuery("select legacy_url,storage_key,original_name from legacy_content_media where content_id='"+id+"'")) {
                 assertThat(row.next()).isTrue(); assertThat(row.getString(1)).isEqualTo("/api/v1/media/"+media);
                 assertThat(row.getString(2)).isEqualTo("old-key"); assertThat(row.getString(3)).isEqualTo("old.png");

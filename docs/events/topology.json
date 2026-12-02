@@ -724,8 +724,8 @@
       "target": "erudit-ai-platform",
       "method": "POST",
       "route": "/internal/v1/ai/quiz-generations",
-      "decision": "async",
-      "reason": "Long-running quiz generation returns an operation ID in task 106.",
+      "decision": "unused",
+      "reason": "Task 106 replaces enabled quiz callers with durable Kafka operations; legacy internal contract is not activated.",
       "topic": "ai.quiz.requested"
     },
     {
@@ -795,6 +795,13 @@
   ],
   "clientImports": [
     {
+      "path": "services/erudit-content/src/main/java/com/erudit/content/ServiceApplication.java",
+      "imports": [
+        "com.erudit.aiplatform.client.AiClient",
+        "com.erudit.payment.client.EntitlementClient"
+      ]
+    },
+    {
       "path": "services/erudit-content/src/main/java/com/erudit/content/service/LocalQuizCardGenerator.java",
       "imports": [
         "com.erudit.aiplatform.client.AiClient"
@@ -807,22 +814,9 @@
       ]
     },
     {
-      "path": "services/erudit-content/src/main/java/com/erudit/content/ServiceApplication.java",
-      "imports": [
-        "com.erudit.aiplatform.client.AiClient",
-        "com.erudit.payment.client.EntitlementClient"
-      ]
-    },
-    {
       "path": "services/erudit-notificator/src/main/java/com/erudit/notificator/service/NotificationScheduler.java",
       "imports": [
         "com.erudit.notificator.client.AnalyticsClient"
-      ]
-    },
-    {
-      "path": "services/erudit-payment/src/main/java/com/erudit/payment/service/SubscriptionService.java",
-      "imports": [
-        "com.erudit.user.client.UserClient"
       ]
     },
     {
@@ -832,18 +826,20 @@
       ]
     },
     {
-      "path": "services/erudit-quiz/src/main/java/com/erudit/quiz/adapter/out/http/QuizRemoteAdapter.java",
+      "path": "services/erudit-payment/src/main/java/com/erudit/payment/service/SubscriptionService.java",
       "imports": [
-        "com.erudit.aiplatform.client.AiClient",
-        "com.erudit.notificator.client.NotificationClient",
         "com.erudit.user.client.UserClient"
       ]
     },
     {
       "path": "services/erudit-quiz/src/main/java/com/erudit/quiz/ServiceApplication.java",
       "imports": [
-        "com.erudit.aiplatform.client.AiClient",
-        "com.erudit.notificator.client.NotificationClient",
+        "com.erudit.user.client.UserClient"
+      ]
+    },
+    {
+      "path": "services/erudit-quiz/src/main/java/com/erudit/quiz/adapter/out/http/QuizRemoteAdapter.java",
+      "imports": [
         "com.erudit.user.client.UserClient"
       ]
     }
