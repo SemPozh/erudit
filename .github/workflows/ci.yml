@@ -19,6 +19,10 @@ jobs:
           fetch-depth: 0
       - name: Verify conservative impact graph
         run: python scripts/test_ci_plan.py
+      - name: Verify Lab 4 event topology and architecture guards
+        run: |
+          python scripts/event_topology.py
+          python scripts/test_event_topology.py
       - id: impact
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}

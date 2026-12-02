@@ -1,4 +1,9 @@
-# ERUDIT — ЛР2
+# ERUDIT — ЛР4
+
+ЛР2 и ЛР3 завершены и сданы. Текущая работа — ЛР4: Kafka, файловый сервис,
+событийные уведомления и Clean Architecture. [Карта миграции и правила событий](docs/events/architecture.md),
+[открытые задачи](tasks/todo/). Инфраструктура Kafka/MinIO внедряется следующими
+задачами; описанное ниже окружение остаётся рабочей базой.
 
 Восемь бизнес-сервисов, Gateway, Config Server, Eureka, семь PostgreSQL и ClickHouse.
 Root Gradle — агрегатор и архитектурные/contract tests, без приложения, datasource

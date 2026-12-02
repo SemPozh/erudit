@@ -1,0 +1,866 @@
+{
+  "version": 1,
+  "delivery": "at-least-once",
+  "services": [
+    "erudit-admin",
+    "erudit-user",
+    "erudit-content",
+    "erudit-quiz",
+    "erudit-payment",
+    "erudit-ai-platform",
+    "erudit-notificator",
+    "erudit-event-receiver",
+    "erudit-file"
+  ],
+  "envelope": [
+    "actorId",
+    "correlationId",
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "payload",
+    "producer"
+  ],
+  "topics": [
+    {
+      "name": "user.events",
+      "owner": "erudit-user",
+      "producers": [
+        "erudit-user"
+      ],
+      "consumers": [
+        "erudit-notificator"
+      ],
+      "kind": "domain",
+      "events": [
+        "UserCreatedV1",
+        "UserBlockedV1",
+        "UserDeletedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168,
+      "retry": "notifications.retry",
+      "dlt": "notifications.dlt"
+    },
+    {
+      "name": "content.events",
+      "owner": "erudit-content",
+      "producers": [
+        "erudit-content"
+      ],
+      "consumers": [
+        "erudit-notificator"
+      ],
+      "kind": "domain",
+      "events": [
+        "ContentCreatedV1",
+        "ContentPublishedV1",
+        "ContentArchivedV1",
+        "ContentModerationRequestedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168,
+      "retry": "notifications.retry",
+      "dlt": "notifications.dlt"
+    },
+    {
+      "name": "quiz.events",
+      "owner": "erudit-quiz",
+      "producers": [
+        "erudit-quiz"
+      ],
+      "consumers": [
+        "erudit-notificator"
+      ],
+      "kind": "domain",
+      "events": [
+        "QuizCompletedV1",
+        "AssessmentCompletedV1",
+        "CompetitionFinishedV1",
+        "CompetitionInvitedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168,
+      "retry": "notifications.retry",
+      "dlt": "notifications.dlt"
+    },
+    {
+      "name": "payment.events",
+      "owner": "erudit-payment",
+      "producers": [
+        "erudit-payment"
+      ],
+      "consumers": [
+        "erudit-notificator"
+      ],
+      "kind": "domain",
+      "events": [
+        "PaymentSucceededV1",
+        "PaymentFailedV1",
+        "SubscriptionChangedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168,
+      "retry": "notifications.retry",
+      "dlt": "notifications.dlt"
+    },
+    {
+      "name": "ai.quiz.requested",
+      "owner": "erudit-quiz",
+      "producers": [
+        "erudit-quiz"
+      ],
+      "consumers": [
+        "erudit-ai-platform"
+      ],
+      "kind": "command",
+      "events": [
+        "QuizGenerationRequestedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168,
+      "retry": "ai-platform.retry",
+      "dlt": "ai-platform.dlt"
+    },
+    {
+      "name": "ai.quiz.results",
+      "owner": "erudit-ai-platform",
+      "producers": [
+        "erudit-ai-platform"
+      ],
+      "consumers": [
+        "erudit-quiz"
+      ],
+      "kind": "domain",
+      "events": [
+        "QuizGenerationCompletedV1",
+        "QuizGenerationFailedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168,
+      "retry": "quiz.retry",
+      "dlt": "quiz.dlt"
+    },
+    {
+      "name": "file.events",
+      "owner": "erudit-file",
+      "producers": [
+        "erudit-file"
+      ],
+      "consumers": [
+        "erudit-content"
+      ],
+      "kind": "domain",
+      "events": [
+        "FileStoredV1",
+        "FileDeletedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168,
+      "retry": "content.retry",
+      "dlt": "content.dlt"
+    },
+    {
+      "name": "notifications.requested",
+      "owner": "erudit-admin",
+      "producers": [
+        "erudit-admin"
+      ],
+      "consumers": [
+        "erudit-notificator"
+      ],
+      "kind": "command",
+      "events": [
+        "NotificationRequestedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168,
+      "retry": "notifications.retry",
+      "dlt": "notifications.dlt"
+    },
+    {
+      "name": "notifications.delivery",
+      "owner": "erudit-notificator",
+      "producers": [
+        "erudit-notificator"
+      ],
+      "consumers": [
+        "erudit-notificator"
+      ],
+      "kind": "command",
+      "events": [
+        "NotificationDeliveryRequestedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168,
+      "retry": "notifications.retry",
+      "dlt": "notifications.dlt"
+    },
+    {
+      "name": "notifications.events",
+      "owner": "erudit-notificator",
+      "producers": [
+        "erudit-notificator"
+      ],
+      "consumers": [
+        "erudit-event-receiver"
+      ],
+      "kind": "domain",
+      "events": [
+        "NotificationSentV1",
+        "NotificationFailedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168,
+      "retry": "event-receiver.retry",
+      "dlt": "event-receiver.dlt"
+    },
+    {
+      "name": "notifications.retry",
+      "owner": "erudit-notificator",
+      "producers": [
+        "erudit-notificator"
+      ],
+      "consumers": [
+        "erudit-notificator"
+      ],
+      "kind": "retry",
+      "events": [
+        "AssessmentCompletedV1",
+        "CompetitionFinishedV1",
+        "CompetitionInvitedV1",
+        "ContentArchivedV1",
+        "ContentCreatedV1",
+        "ContentModerationRequestedV1",
+        "ContentPublishedV1",
+        "NotificationDeliveryRequestedV1",
+        "NotificationRequestedV1",
+        "PaymentFailedV1",
+        "PaymentSucceededV1",
+        "QuizCompletedV1",
+        "SubscriptionChangedV1",
+        "UserBlockedV1",
+        "UserCreatedV1",
+        "UserDeletedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168
+    },
+    {
+      "name": "notifications.dlt",
+      "owner": "erudit-notificator",
+      "producers": [
+        "erudit-notificator"
+      ],
+      "consumers": [
+        "erudit-notificator"
+      ],
+      "kind": "dlt",
+      "events": [
+        "AssessmentCompletedV1",
+        "CompetitionFinishedV1",
+        "CompetitionInvitedV1",
+        "ContentArchivedV1",
+        "ContentCreatedV1",
+        "ContentModerationRequestedV1",
+        "ContentPublishedV1",
+        "NotificationDeliveryRequestedV1",
+        "NotificationRequestedV1",
+        "PaymentFailedV1",
+        "PaymentSucceededV1",
+        "QuizCompletedV1",
+        "SubscriptionChangedV1",
+        "UserBlockedV1",
+        "UserCreatedV1",
+        "UserDeletedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 336
+    },
+    {
+      "name": "ai-platform.retry",
+      "owner": "erudit-ai-platform",
+      "producers": [
+        "erudit-ai-platform"
+      ],
+      "consumers": [
+        "erudit-ai-platform"
+      ],
+      "kind": "retry",
+      "events": [
+        "QuizGenerationRequestedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168
+    },
+    {
+      "name": "ai-platform.dlt",
+      "owner": "erudit-ai-platform",
+      "producers": [
+        "erudit-ai-platform"
+      ],
+      "consumers": [
+        "erudit-ai-platform"
+      ],
+      "kind": "dlt",
+      "events": [
+        "QuizGenerationRequestedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 336
+    },
+    {
+      "name": "quiz.retry",
+      "owner": "erudit-quiz",
+      "producers": [
+        "erudit-quiz"
+      ],
+      "consumers": [
+        "erudit-quiz"
+      ],
+      "kind": "retry",
+      "events": [
+        "QuizGenerationCompletedV1",
+        "QuizGenerationFailedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168
+    },
+    {
+      "name": "quiz.dlt",
+      "owner": "erudit-quiz",
+      "producers": [
+        "erudit-quiz"
+      ],
+      "consumers": [
+        "erudit-quiz"
+      ],
+      "kind": "dlt",
+      "events": [
+        "QuizGenerationCompletedV1",
+        "QuizGenerationFailedV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 336
+    },
+    {
+      "name": "content.retry",
+      "owner": "erudit-content",
+      "producers": [
+        "erudit-content"
+      ],
+      "consumers": [
+        "erudit-content"
+      ],
+      "kind": "retry",
+      "events": [
+        "FileDeletedV1",
+        "FileStoredV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168
+    },
+    {
+      "name": "content.dlt",
+      "owner": "erudit-content",
+      "producers": [
+        "erudit-content"
+      ],
+      "consumers": [
+        "erudit-content"
+      ],
+      "kind": "dlt",
+      "events": [
+        "FileDeletedV1",
+        "FileStoredV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 336
+    },
+    {
+      "name": "event-receiver.retry",
+      "owner": "erudit-event-receiver",
+      "producers": [
+        "erudit-event-receiver"
+      ],
+      "consumers": [
+        "erudit-event-receiver"
+      ],
+      "kind": "retry",
+      "events": [
+        "NotificationFailedV1",
+        "NotificationSentV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 168
+    },
+    {
+      "name": "event-receiver.dlt",
+      "owner": "erudit-event-receiver",
+      "producers": [
+        "erudit-event-receiver"
+      ],
+      "consumers": [
+        "erudit-event-receiver"
+      ],
+      "kind": "dlt",
+      "events": [
+        "NotificationFailedV1",
+        "NotificationSentV1"
+      ],
+      "key": "aggregateId",
+      "partitions": 3,
+      "replicationFactor": 3,
+      "minInSyncReplicas": 2,
+      "retentionHours": 336
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "user.events",
+      "source": "erudit-user",
+      "target": "erudit-notificator",
+      "mode": "async",
+      "topic": "user.events",
+      "reason": "Durable command or committed fact; consumer operates independently."
+    },
+    {
+      "id": "content.events",
+      "source": "erudit-content",
+      "target": "erudit-notificator",
+      "mode": "async",
+      "topic": "content.events",
+      "reason": "Durable command or committed fact; consumer operates independently."
+    },
+    {
+      "id": "quiz.events",
+      "source": "erudit-quiz",
+      "target": "erudit-notificator",
+      "mode": "async",
+      "topic": "quiz.events",
+      "reason": "Durable command or committed fact; consumer operates independently."
+    },
+    {
+      "id": "payment.events",
+      "source": "erudit-payment",
+      "target": "erudit-notificator",
+      "mode": "async",
+      "topic": "payment.events",
+      "reason": "Durable command or committed fact; consumer operates independently."
+    },
+    {
+      "id": "ai.quiz.requested",
+      "source": "erudit-quiz",
+      "target": "erudit-ai-platform",
+      "mode": "async",
+      "topic": "ai.quiz.requested",
+      "reason": "Durable command or committed fact; consumer operates independently."
+    },
+    {
+      "id": "ai.quiz.results",
+      "source": "erudit-ai-platform",
+      "target": "erudit-quiz",
+      "mode": "async",
+      "topic": "ai.quiz.results",
+      "reason": "Durable command or committed fact; consumer operates independently."
+    },
+    {
+      "id": "file.events",
+      "source": "erudit-file",
+      "target": "erudit-content",
+      "mode": "async",
+      "topic": "file.events",
+      "reason": "Durable command or committed fact; consumer operates independently."
+    },
+    {
+      "id": "notifications.requested",
+      "source": "erudit-admin",
+      "target": "erudit-notificator",
+      "mode": "async",
+      "topic": "notifications.requested",
+      "reason": "Durable command or committed fact; consumer operates independently."
+    },
+    {
+      "id": "notifications.events",
+      "source": "erudit-notificator",
+      "target": "erudit-event-receiver",
+      "mode": "async",
+      "topic": "notifications.events",
+      "reason": "Durable command or committed fact; consumer operates independently."
+    },
+    {
+      "id": "admin-user-query",
+      "source": "erudit-admin",
+      "target": "erudit-user",
+      "mode": "sync",
+      "reason": "Search and confirm block result before auditing success."
+    },
+    {
+      "id": "admin-content-query",
+      "source": "erudit-admin",
+      "target": "erudit-content",
+      "mode": "sync",
+      "reason": "Read moderation queue and confirm moderation/report resolution."
+    },
+    {
+      "id": "admin-payment-query",
+      "source": "erudit-admin",
+      "target": "erudit-payment",
+      "mode": "sync",
+      "reason": "Read subscription and payment history."
+    },
+    {
+      "id": "admin-notificator-query",
+      "source": "erudit-admin",
+      "target": "erudit-notificator",
+      "mode": "sync",
+      "reason": "Read template immediately; enqueue migrates separately."
+    },
+    {
+      "id": "content-payment-query",
+      "source": "erudit-content",
+      "target": "erudit-payment",
+      "mode": "sync",
+      "reason": "Check premium entitlement before serving content."
+    },
+    {
+      "id": "content-ai-platform-query",
+      "source": "erudit-content",
+      "target": "erudit-ai-platform",
+      "mode": "sync",
+      "reason": "Immediate card generation retains bounded circuit breaker and local fallback."
+    },
+    {
+      "id": "quiz-user-query",
+      "source": "erudit-quiz",
+      "target": "erudit-user",
+      "mode": "sync",
+      "reason": "Verify participant is active before admission."
+    },
+    {
+      "id": "payment-user-query",
+      "source": "erudit-payment",
+      "target": "erudit-user",
+      "mode": "sync",
+      "reason": "Verify subscription subject before creating payment."
+    },
+    {
+      "id": "content-file-query",
+      "source": "erudit-content",
+      "target": "erudit-file",
+      "mode": "sync",
+      "reason": "Check ownership and MIME before linking file in task 104."
+    }
+  ],
+  "httpOperations": [
+    {
+      "path": "services/erudit-admin/src/main/java/com/erudit/admin/adapter/out/http/RemoteClients.java",
+      "context": "adminUser",
+      "target": "erudit-user",
+      "method": "GET",
+      "route": "/internal/v1/admin/users",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-admin/src/main/java/com/erudit/admin/adapter/out/http/RemoteClients.java",
+      "context": "adminUser",
+      "target": "erudit-user",
+      "method": "POST",
+      "route": "/internal/v1/admin/users/{id}/block",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-admin/src/main/java/com/erudit/admin/adapter/out/http/RemoteClients.java",
+      "context": "adminUser",
+      "target": "erudit-user",
+      "method": "GET",
+      "route": "/internal/v1/users/{id}",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-admin/src/main/java/com/erudit/admin/adapter/out/http/RemoteClients.java",
+      "context": "adminContent",
+      "target": "erudit-content",
+      "method": "GET",
+      "route": "/internal/v1/content/moderation",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-admin/src/main/java/com/erudit/admin/adapter/out/http/RemoteClients.java",
+      "context": "adminContent",
+      "target": "erudit-content",
+      "method": "POST",
+      "route": "/internal/v1/moderation",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-admin/src/main/java/com/erudit/admin/adapter/out/http/RemoteClients.java",
+      "context": "adminContent",
+      "target": "erudit-content",
+      "method": "GET",
+      "route": "/internal/v1/content/reports",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-admin/src/main/java/com/erudit/admin/adapter/out/http/RemoteClients.java",
+      "context": "adminContent",
+      "target": "erudit-content",
+      "method": "POST",
+      "route": "/internal/v1/content/reports/{id}/resolve",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-admin/src/main/java/com/erudit/admin/adapter/out/http/RemoteClients.java",
+      "context": "adminNotification",
+      "target": "erudit-notificator",
+      "method": "GET",
+      "route": "/api/v1/notifications/templates/{id}",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-admin/src/main/java/com/erudit/admin/adapter/out/http/RemoteClients.java",
+      "context": "adminNotification",
+      "target": "erudit-notificator",
+      "method": "POST",
+      "route": "/internal/v1/notifications/enqueue",
+      "decision": "async",
+      "reason": "Return 202 after committing the request to the admin Outbox; delivery is asynchronous.",
+      "topic": "notifications.requested"
+    },
+    {
+      "path": "services/erudit-admin/src/main/java/com/erudit/admin/adapter/out/http/RemoteClients.java",
+      "context": "adminPayment",
+      "target": "erudit-payment",
+      "method": "GET",
+      "route": "/api/v1/subscriptions/me",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-admin/src/main/java/com/erudit/admin/adapter/out/http/RemoteClients.java",
+      "context": "adminPayment",
+      "target": "erudit-payment",
+      "method": "GET",
+      "route": "/api/v1/subscriptions/payments",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-ai-platform/src/main/java/com/erudit/aiplatform/client/AiClient.java",
+      "context": "internalAiClient",
+      "target": "erudit-ai-platform",
+      "method": "POST",
+      "route": "/internal/v1/ai/quiz-generations",
+      "decision": "async",
+      "reason": "Long-running quiz generation returns an operation ID in task 106.",
+      "topic": "ai.quiz.requested"
+    },
+    {
+      "path": "services/erudit-ai-platform/src/main/java/com/erudit/aiplatform/client/AiClient.java",
+      "context": "internalAiClient",
+      "target": "erudit-ai-platform",
+      "method": "POST",
+      "route": "/internal/v1/ai/content-cards",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-content/src/main/java/com/erudit/content/client/ContentClient.java",
+      "context": "internalContentClient",
+      "target": "erudit-content",
+      "method": "GET",
+      "route": "/internal/v1/content/{id}",
+      "decision": "unused",
+      "reason": "Owner-published client contract currently has no enabled caller; do not activate without topology review."
+    },
+    {
+      "path": "services/erudit-content/src/main/java/com/erudit/content/client/ModerationClient.java",
+      "context": "internalModerationClient",
+      "target": "erudit-content",
+      "method": "POST",
+      "route": "/internal/v1/moderation",
+      "decision": "unused",
+      "reason": "Owner-published client contract currently has no enabled caller; do not activate without topology review."
+    },
+    {
+      "path": "services/erudit-notificator/src/main/java/com/erudit/notificator/client/NotificationClient.java",
+      "context": "internalNotificationClient",
+      "target": "erudit-notificator",
+      "method": "POST",
+      "route": "/internal/v1/notifications",
+      "decision": "async",
+      "reason": "Competition invitation is a durable domain fact; no response is needed.",
+      "topic": "quiz.events"
+    },
+    {
+      "path": "services/erudit-payment/src/main/java/com/erudit/payment/client/EntitlementClient.java",
+      "context": "internalEntitlementClient",
+      "target": "erudit-payment",
+      "method": "GET",
+      "route": "/internal/v1/entitlements/{userId}",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-user/src/main/java/com/erudit/user/client/UserClient.java",
+      "context": "internalUserClient",
+      "target": "erudit-user",
+      "method": "GET",
+      "route": "/internal/v1/users/{id}",
+      "decision": "sync",
+      "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    }
+  ],
+  "clientImports": [
+    {
+      "path": "services/erudit-content/src/main/java/com/erudit/content/service/LocalQuizCardGenerator.java",
+      "imports": [
+        "com.erudit.aiplatform.client.AiClient"
+      ]
+    },
+    {
+      "path": "services/erudit-content/src/main/java/com/erudit/content/service/PremiumAccessService.java",
+      "imports": [
+        "com.erudit.payment.client.EntitlementClient"
+      ]
+    },
+    {
+      "path": "services/erudit-content/src/main/java/com/erudit/content/ServiceApplication.java",
+      "imports": [
+        "com.erudit.aiplatform.client.AiClient",
+        "com.erudit.payment.client.EntitlementClient"
+      ]
+    },
+    {
+      "path": "services/erudit-notificator/src/main/java/com/erudit/notificator/service/NotificationScheduler.java",
+      "imports": [
+        "com.erudit.notificator.client.AnalyticsClient"
+      ]
+    },
+    {
+      "path": "services/erudit-payment/src/main/java/com/erudit/payment/service/SubscriptionService.java",
+      "imports": [
+        "com.erudit.user.client.UserClient"
+      ]
+    },
+    {
+      "path": "services/erudit-payment/src/main/java/com/erudit/payment/ServiceApplication.java",
+      "imports": [
+        "com.erudit.user.client.UserClient"
+      ]
+    },
+    {
+      "path": "services/erudit-quiz/src/main/java/com/erudit/quiz/adapter/out/http/QuizRemoteAdapter.java",
+      "imports": [
+        "com.erudit.aiplatform.client.AiClient",
+        "com.erudit.notificator.client.NotificationClient",
+        "com.erudit.user.client.UserClient"
+      ]
+    },
+    {
+      "path": "services/erudit-quiz/src/main/java/com/erudit/quiz/ServiceApplication.java",
+      "imports": [
+        "com.erudit.aiplatform.client.AiClient",
+        "com.erudit.notificator.client.NotificationClient",
+        "com.erudit.user.client.UserClient"
+      ]
+    }
+  ],
+  "legacyHttp": [
+    {
+      "path": "services/erudit-notificator/src/main/java/com/erudit/notificator/client/AnalyticsClient.java",
+      "urls": [
+        "http://event-receiver:8085"
+      ],
+      "removeInTask": 108,
+      "reason": "Legacy best-effort delivery analytics becomes notifications.events via Outbox."
+    }
+  ],
+  "jobs": [
+    {
+      "service": "erudit-notificator",
+      "path": "services/erudit-notificator/src/main/java/com/erudit/notificator/service/NotificationScheduler.java",
+      "count": 1,
+      "events": [
+        "NotificationSentV1",
+        "NotificationFailedV1"
+      ],
+      "migration": "Task 108 replaces polling sender with Kafka delivery/retry."
+    },
+    {
+      "service": "erudit-payment",
+      "path": "services/erudit-payment/src/main/java/com/erudit/payment/service/SubscriptionMaintenance.java",
+      "count": 1,
+      "events": [
+        "SubscriptionChangedV1"
+      ],
+      "migration": "Task 106 retains expiry job and writes Outbox in expiry transaction."
+    }
+  ]
+}
