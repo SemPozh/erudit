@@ -4,7 +4,7 @@ $ErrorActionPreference='Stop'
 $global:platformSmokeTestServices=@('config-server','discovery-server','gateway','user-service','content-service',
     'quiz-service','event-receiver','ai-platform','notificator','payment-service','admin-service',
     'content-postgres','user-postgres','quiz-postgres','payment-postgres','admin-postgres',
-    'notification-postgres','event-postgres','event-clickhouse')
+    'notification-postgres','event-postgres','event-clickhouse','file-service','file-postgres','minio','kafka-1','kafka-2','kafka-3')
 $global:platformSmokeTestScenario='valid'
 $global:platformSmokeTestCommands=[Collections.Generic.List[string]]::new()
 $global:platformSmokeTestLoginCalls=0
@@ -16,7 +16,7 @@ function docker {
     switch($Arguments[0]) {
         compose { return }
         ps {
-            if($global:platformSmokeTestScenario -eq 'missing-container') { return $global:platformSmokeTestServices[0..17] }
+            if($global:platformSmokeTestScenario -eq 'missing-container') { return $global:platformSmokeTestServices[0..23] }
             return $global:platformSmokeTestServices
         }
         inspect {
@@ -71,7 +71,7 @@ foreach($scenario in @('valid','null-bindings','database-port','wrong-eureka-por
     } else {
         $expected=switch($scenario) {
             'unhealthy' { 'user-service is unhealthy' }
-            'missing-container' { 'Expected 11 applications and 8 stores' }
+            'missing-container' { 'Expected 12 applications, 10 stores and 3 Kafka brokers' }
             default { 'Unexpected public ports:' }
         }
         if(-not $failure -or -not $failure.StartsWith($expected)) { throw "$scenario did not reject correctly: $failure" }

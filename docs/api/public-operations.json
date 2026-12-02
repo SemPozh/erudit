@@ -502,5 +502,29 @@
     "method": "PUT",
     "path": "/api/v1/users/{id}/settings",
     "operationId": "updateSettings"
+  },
+  {
+    "owner": "erudit-file",
+    "method": "POST",
+    "path": "/api/v1/files",
+    "operationId": "uploadFile"
+  },
+  {
+    "owner": "erudit-file",
+    "method": "GET",
+    "path": "/api/v1/files/{id}",
+    "operationId": "downloadFile"
+  },
+  {
+    "owner": "erudit-file",
+    "method": "DELETE",
+    "path": "/api/v1/files/{id}",
+    "operationId": "deleteFile"
+  },
+  {
+    "owner": "erudit-file",
+    "method": "GET",
+    "path": "/api/v1/files/{id}/metadata",
+    "operationId": "getFileMetadata"
   }
 ]

@@ -32,6 +32,19 @@ public class RequestBodyLimitFilter implements WebFilter, Ordered {
         if (exchange.getRequest().getHeaders().getContentLength() > maxBytes) {
             return Mono.error(tooLarge());
         }
+        if (exchange.getRequest().getPath().value().equals("/api/v1/files")) {
+            var size = new java.util.concurrent.atomic.AtomicLong();
+            var request = new ServerHttpRequestDecorator(exchange.getRequest()) {
+                @Override public Flux<DataBuffer> getBody() {
+                    return super.getBody().handle((buffer, sink) -> {
+                        if (size.addAndGet(buffer.readableByteCount()) > maxBytes) {
+                            DataBufferUtils.release(buffer); sink.error(tooLarge());
+                        } else { sink.next(buffer); }
+                    });
+                }
+            };
+            return chain.filter(exchange.mutate().request(request).build());
+        }
         // Validate even chunked bodies before forwarding, so oversized writes never reach a service.
         return DataBufferUtils.join(exchange.getRequest().getBody(), maxBytes)
                 .map(buffer -> {

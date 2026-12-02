@@ -19,7 +19,7 @@ class DatabaseIsolationTest {
                     "/docker-entrypoint-initdb.d/10-domain.sh");
 
     @Test void everyDomainMigratesAsAnUnprivilegedOwnerAndCannotConnectToAnotherDatabase() throws Exception {
-        var modules = Map.of("admin", "admin", "content", "content", "event", "event-receiver",
+        var modules = Map.of("file", "file", "admin", "admin", "content", "content", "event", "event-receiver",
                 "notification", "notificator", "payment", "payment", "quiz", "quiz", "user", "user");
         try (var owner = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
              var ddl = owner.createStatement()) {

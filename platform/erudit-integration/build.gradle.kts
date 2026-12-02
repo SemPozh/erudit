@@ -26,6 +26,7 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-junit-jupiter:2.0.5")
     testImplementation("org.testcontainers:testcontainers-kafka:2.0.5")
     testImplementation("org.testcontainers:testcontainers-postgresql:2.0.5")
+    testRuntimeOnly("org.postgresql:postgresql")
     testImplementation("org.springframework.boot:spring-boot-starter-test:4.1.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

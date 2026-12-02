@@ -6,7 +6,7 @@ $testProject="erudit-platform-check-"+[guid]::NewGuid().ToString("N").Substring(
 $repoRoot=(Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $null=New-Item -ItemType Directory -Path (Join-Path $repoRoot "build") -Force
 $override=Join-Path $repoRoot "build/$testProject.yml"
-$apps=@("config-server","discovery-server","gateway","user-service","content-service","quiz-service","event-receiver","ai-platform","notificator","payment-service","admin-service")
+$apps=@("config-server","discovery-server","gateway","user-service","content-service","quiz-service","event-receiver","ai-platform","notificator","payment-service","admin-service","file-service")
 $lines=@("services:")+@($apps|ForEach-Object{"  ${_}:`n    image: ${ImageProject}-${_}:latest"})
 [IO.File]::WriteAllLines($override,$lines)
 $composeArgs=@("compose","--project-directory",$repoRoot,"-p",$testProject,"-f",(Join-Path $repoRoot "docker-compose.yml"),"-f",$override)
@@ -17,7 +17,7 @@ try{
     Invoke-PlatformCompose @("config","--quiet")
     Invoke-PlatformCompose @("up","-d","--no-build","--wait","--wait-timeout","300")
     $ids=@(& docker ps --filter "label=com.docker.compose.project=$testProject" --format '{{.ID}}')
-    if($LASTEXITCODE -ne 0 -or $ids.Count -ne 19){throw "Expected 11 applications and 8 stores"}
+    if($LASTEXITCODE -ne 0 -or $ids.Count -ne 25){throw "Expected 12 applications, 10 stores and 3 Kafka brokers"}
     foreach($id in $ids){
         $service=& docker inspect $id --format '{{index .Config.Labels "com.docker.compose.service"}}'
         $health=& docker inspect $id --format '{{.State.Health.Status}}'
@@ -43,7 +43,7 @@ try{
         try{$users=Invoke-RestMethod "http://localhost:$Port/api/v1/users" -Headers $authHeaders -TimeoutSec 5;if($users.Count -ne 1){throw "Demo fixtures leaked into normal profile"};$ready=$true;break}catch{Start-Sleep -Seconds 2}
     }
     if(-not $ready){throw "Normal User API did not recover after restart"}
-    Write-Output "Platform smoke passed: 19 healthy containers, only approved Gateway/Eureka ports, normal fixtures, User restart without rebuild."
+    Write-Output "Platform smoke passed: 25 healthy containers, only approved Gateway/Eureka ports, normal fixtures, User restart without rebuild."
 }catch{& docker @composeArgs logs --tail 60;throw}finally{
     # Only this generated test project's containers/volumes and its own temporary override.
     & docker @composeArgs down --volumes --remove-orphans

@@ -20,6 +20,7 @@ include(
     "services:erudit-admin",
     "services:erudit-user",
     "services:erudit-content",
+    "services:erudit-file",
     "services:erudit-quiz",
     "services:erudit-event-receiver",
     "services:erudit-ai-platform",
