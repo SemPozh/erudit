@@ -35,6 +35,7 @@ http://localhost:18089/swagger-ui/index.html. Секреты окружения 
 - [Удаление legacy, соответствие маршрутов и история](docs/legacy-retirement.md)
 - [Изоляция баз и baseline](docs/database-isolation.md)
 - [Gateway Swagger](docs/gateway-swagger.md)
+- [Миграция медиа на fileId](docs/content-file-migration.md)
 
 В ветке ЛР3 внешние API защищены Spring Security и JWT в заголовке `Authorization: Bearer <token>`.
 Роль и `X-User-Id` формирует Gateway из проверенного токена; пользовательские значения этих заголовков игнорируются.

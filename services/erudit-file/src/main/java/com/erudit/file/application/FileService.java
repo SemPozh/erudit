@@ -12,7 +12,7 @@ import java.time.Duration;
 import java.util.*;
 
 public final class FileService {
-    private static final Set<String> TYPES = Set.of("image/png", "image/jpeg", "application/pdf", "text/plain");
+    private static final Set<String> TYPES = Set.of("image/png", "image/jpeg", "application/pdf", "text/plain", "audio/mpeg", "video/mp4");
     private final FileMetadataRepository files;
     private final ObjectStorage storage;
     private final EventPublisher events;

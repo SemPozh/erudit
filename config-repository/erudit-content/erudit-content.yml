@@ -2,6 +2,9 @@ server:
   port: ${SERVER_PORT:8083}
 
 erudit:
+  files:
+    consumer:
+      enabled: true
   events:
     enabled: true
 

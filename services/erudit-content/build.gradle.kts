@@ -1,6 +1,7 @@
 apply(from = rootProject.file("gradle/service-conventions.gradle"))
 
 dependencies {
+    "implementation"("org.springframework.boot:spring-boot-starter-kafka")
     "implementation"(project(":platform:erudit-observability"))
     "implementation"(project(":platform:erudit-integration"))
     "implementation"(project(":services:erudit-ai-platform"))

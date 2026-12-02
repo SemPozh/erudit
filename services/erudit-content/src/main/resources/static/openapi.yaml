@@ -62,20 +62,23 @@ paths:
   /api/v1/media:
     post:
       tags: [Media]
+      deprecated: true
+      description: Retired local media route. Use erudit-file and fileId; returns 410 Gone.
       operationId: uploadMedia
       requestBody:
         required: true
         content: {multipart/form-data: {schema: {type: object, required: [file], properties: {file: {type: string, format: binary}}}}}
       responses:
-        '201': {description: Uploaded, content: {application/json: {schema: {$ref: '#/components/schemas/MediaResponse'}}}}
+        '410': {description: Local media retired; upload through /api/v1/files}
   /api/v1/media/{id}:
     get:
       tags: [Media]
+      deprecated: true
+      description: Retired local media route. Use erudit-file and fileId; returns 410 Gone.
       operationId: getMedia
       parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
       responses:
-        '200': {description: File, content: {application/octet-stream: {schema: {type: string, format: binary}}, image/png: {schema: {type: string, format: binary}}, image/jpeg: {schema: {type: string, format: binary}}, audio/mpeg: {schema: {type: string, format: binary}}, video/mp4: {schema: {type: string, format: binary}}}}
-        '404': {$ref: '#/components/responses/NotFound'}
+        '410': {description: Local media retired; upload through /api/v1/files}
   /api/v1/content/categories:
     get:
       tags: [Categories]
@@ -271,7 +274,7 @@ components:
         size: {type: integer, minimum: 1, maximum: 50}
         total: {type: integer, format: int64, minimum: 0}
     ContentRequest:
-      example: {"categoryId":"10000000-0000-0000-0000-000000000001","type":"ARTICLE","title":"Swagger science","description":"Local demo article","body":"The Earth orbits the Sun.","difficulty":"BEGINNER","estimatedMinutes":1,"premiumLocked":false,"tags":["demo"]}
+      example: {"categoryId":"10000000-0000-0000-0000-000000000001","type":"ARTICLE","title":"Swagger science","description":"Local demo article","body":"The Earth orbits the Sun.","difficulty":"BEGINNER","estimatedMinutes":1,"premiumLocked":false,"tags":["demo"],"fileId":null}
       type: object
       required: [categoryId, type, title, description, body, difficulty, estimatedMinutes, premiumLocked, tags]
       properties:
@@ -280,16 +283,16 @@ components:
         title: {type: string, minLength: 1, maxLength: 250}
         description: {type: string, minLength: 1, maxLength: 2000}
         body: {type: string, minLength: 1}
-        mediaUrl: {type: string, maxLength: 1000, nullable: true}
+        fileId: {type: string, format: uuid, nullable: true, description: File uploaded by the current author through erudit-file}
         difficulty: {type: string, enum: [BEGINNER, INTERMEDIATE, ADVANCED]}
         estimatedMinutes: {type: integer, minimum: 1, maximum: 1440}
         premiumLocked: {type: boolean}
         tags: {type: array, maxItems: 20, items: {type: string, maxLength: 100}}
     ContentDataResponse:
-      description: Premium description, body and media are visible only with payment entitlement. Otherwise text is replaced with Premium content. X-User-Id is an unverified demo context.
+      description: Premium description, body and media are visible only with payment entitlement. Otherwise text is replaced with Premium content. X-User-Id is trusted Gateway context; file downloads retain owner access checks.
       allOf:
         - {$ref: '#/components/schemas/ContentRequest'}
-        - {type: object, required: [id, status, createdAt], properties: {id: {type: string, format: uuid}, status: {type: string}, createdAt: {type: string, format: date-time}}}
+        - {type: object, required: [id, status, createdAt], properties: {id: {type: string, format: uuid}, status: {type: string}, createdAt: {type: string, format: date-time}, downloadUrl: {type: string, nullable: true, readOnly: true, example: /api/v1/files/00000000-0000-0000-0000-000000000001}}}
     ContentResponse:
       type: object
       required: [data]

@@ -99,23 +99,23 @@ try{
         $null=Invoke-Contract GET "/api/v1/analytics/$metric`?from=2026-01-01T00:00:00Z&to=2026-01-02T00:00:00Z"
     }
     foreach($path in @('/api/v1/users?size=51','/api/v1/content?size=51','/api/v1/subscriptions/payments?size=51','/api/v1/notifications?size=51','/api/v1/admin/audit?size=51','/api/v1/content?sort=unknown')){$null=Invoke-Contract GET $path 400}
-    $activeCase='POST /api/v1/media multipart';$cases[$activeCase]=$null
+    $activeCase='POST /api/v1/files multipart';$cases[$activeCase]=$null
     $client=[Net.Http.HttpClient]::new();$multipart=[Net.Http.MultipartFormDataContent]::new()
     try{
         $client.DefaultRequestHeaders.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::Parse($headers.Authorization)
         $bytes=[Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a+p0AAAAASUVORK5CYII=')
         $file=[Net.Http.ByteArrayContent]::new($bytes);$file.Headers.ContentType=[Net.Http.Headers.MediaTypeHeaderValue]::new('image/png')
         $multipart.Add($file,'file','demo.png')
-        $upload=$client.PostAsync("$BaseUrl/api/v1/media",$multipart).GetAwaiter().GetResult()
-        Assert-Contract ([int]$upload.StatusCode -eq 201) "Fresh media volume is not writable: $($upload.StatusCode)"
+        $upload=$client.PostAsync("$BaseUrl/api/v1/files",$multipart).GetAwaiter().GetResult()
+        Assert-Contract ([int]$upload.StatusCode -eq 201) "File storage upload failed: $($upload.StatusCode)"
         $media=$upload.Content.ReadAsStringAsync().GetAwaiter().GetResult()|ConvertFrom-Json -AsHashtable -DateKind String
-        $mediaDoc=$documents|Where-Object{$_.paths.Contains('/api/v1/media')}|Select-Object -First 1
-        Assert-Schema $mediaDoc $mediaDoc.paths['/api/v1/media'].post.responses['201'].content.'application/json'.schema $media
-        $activeCase="GET $($media.url) binary";$cases[$activeCase]=$null
-        $download=$client.GetAsync("$BaseUrl$($media.url)").GetAwaiter().GetResult()
+        $mediaDoc=$documents|Where-Object{$_.paths.Contains('/api/v1/files')}|Select-Object -First 1
+        Assert-Schema $mediaDoc $mediaDoc.paths['/api/v1/files'].post.responses['201'].content.'application/json'.schema $media
+        $activeCase="GET $($media.downloadUrl) binary";$cases[$activeCase]=$null
+        $download=$client.GetAsync("$BaseUrl$($media.downloadUrl)").GetAwaiter().GetResult()
         $downloaded=$download.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
         Assert-Contract ([int]$download.StatusCode -eq 200 -and [Convert]::ToBase64String($downloaded) -eq [Convert]::ToBase64String($bytes)) "Media bytes did not round-trip"
-        Assert-Contract ($mediaDoc.paths['/api/v1/media/{id}'].get.responses['200'].content.Contains($download.Content.Headers.ContentType.MediaType)) "Undocumented binary media type"
+        Assert-Contract ($mediaDoc.paths['/api/v1/files/{id}'].get.responses['200'].content.Contains($download.Content.Headers.ContentType.MediaType)) "Undocumented binary media type"
         Write-Host '[PASS] Media multipart upload/download and binary contract'
     }finally{$multipart.Dispose();$client.Dispose()}
     $category=Invoke-Contract POST '/api/v1/content/categories' 201 @{name="Contract-$([guid]::NewGuid())"}
