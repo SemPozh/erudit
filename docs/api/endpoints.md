@@ -1,14 +1,18 @@
-# Каталог HTTP API ЛР2
+# Каталог HTTP API ERUDIT
 
 Источник: service-owned `openapi.yaml`; обновить: `python scripts/api-inventory.py`.
 Проверка актуальности: `python scripts/api-inventory.py --check` (PyYAML).
 
 ## Публичные операции через Gateway
 
-Всего: 83. UUID, query, тела, статусы и примеры — в Gateway Swagger.
+Всего: 88. UUID, query, тела, статусы и примеры — в Gateway Swagger.
 
 | Владелец | Метод | Путь | operationId |
 | --- | --- | --- | --- |
+| erudit-file | POST | `/api/v1/files` | `uploadFile` |
+| erudit-file | GET | `/api/v1/files/{id}` | `downloadFile` |
+| erudit-file | DELETE | `/api/v1/files/{id}` | `deleteFile` |
+| erudit-file | GET | `/api/v1/files/{id}/metadata` | `getFileMetadata` |
 | erudit-admin | GET | `/api/v1/admin/content/moderation` | `listModerationQueue` |
 | erudit-admin | POST | `/api/v1/admin/content/{id}/approve` | `approveContent` |
 | erudit-admin | POST | `/api/v1/admin/content/{id}/reject` | `rejectContent` |

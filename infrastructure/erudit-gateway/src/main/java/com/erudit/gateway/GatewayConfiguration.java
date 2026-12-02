@@ -24,6 +24,7 @@ public class GatewayConfiguration {
                         "/api/v1/quiz-attempts/**", "/api/v1/competitions/**", "/api/v1/ratings/**").uri("lb://erudit-quiz"))
                 .route("payment", r -> r.path("/api/v1/subscriptions/**", "/api/v1/payments/**")
                         .uri("lb://erudit-payment"))
+                .route("file", r -> r.path("/api/v1/files", "/api/v1/files/**").uri("lb://erudit-file"))
                 .route("notification", r -> r.path("/api/v1/notifications/**").uri("lb://erudit-notificator"))
                 .route("event", r -> r.path("/api/v1/events/**", "/api/v1/analytics/**")
                         .uri("lb://erudit-event-receiver"))
@@ -36,7 +37,7 @@ public class GatewayConfiguration {
         var cors = new CorsConfiguration();
         cors.setAllowedOrigins(origins);
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
-        cors.setAllowedHeaders(List.of("Content-Type", "Accept", "Authorization", "X-Request-ID"));
+        cors.setAllowedHeaders(List.of("Content-Type", "Accept", "Authorization", "X-Request-ID", "Idempotency-Key"));
         cors.setExposedHeaders(List.of("X-Request-ID", "X-Total-Count", "Location", "X-Has-More", "X-Next-Page"));
         cors.setAllowCredentials(false);
         cors.setMaxAge(3600L);

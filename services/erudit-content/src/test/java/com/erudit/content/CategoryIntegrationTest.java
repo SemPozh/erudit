@@ -35,6 +35,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
         "media.storage-path=build/test-media"
 })
 class CategoryIntegrationTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.erudit.integration.event.DomainEventPublisher eventPublisher;
     @Container
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");

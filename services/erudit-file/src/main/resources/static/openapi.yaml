@@ -1,0 +1,116 @@
+openapi: 3.0.3
+info:
+  title: Erudit File API
+  version: 1.0.0
+servers: [{url: /}]
+security: [{bearerAuth: []}]
+tags: [{name: Files}]
+paths:
+  /api/v1/files:
+    post:
+      tags: [Files]
+      operationId: uploadFile
+      x-task-id: 103
+      parameters:
+        - {$ref: '#/components/parameters/Actor'}
+        - name: Idempotency-Key
+          in: header
+          description: Optional stable UUID; reusing it with different bytes returns 409.
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '201':
+          description: Stored file; metadata includes its download URL.
+          content: {application/json: {schema: {$ref: '#/components/schemas/FileResponse'}}}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {description: Authentication required}
+        '403': {description: File belongs to another user}
+        '409': {description: Conflicting or unfinished upload}
+        '413': {description: File exceeds 50 MiB}
+        '503': {description: Storage temporarily unavailable}
+  /api/v1/files/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/Actor'}
+    get:
+      tags: [Files]
+      operationId: downloadFile
+      x-task-id: 103
+      responses:
+        '200':
+          description: Streamed file bytes; Content-Type is the validated MIME type.
+          headers:
+            Content-Disposition: {schema: {type: string}}
+          content:
+            application/octet-stream: {schema: {type: string, format: binary}}
+        '401': {description: Authentication required}
+        '403': {description: File belongs to another user}
+        '404': {description: File or object not found}
+        '503': {description: Storage temporarily unavailable}
+    delete:
+      tags: [Files]
+      operationId: deleteFile
+      x-task-id: 103
+      responses:
+        '204': {description: Deleted; repeated deletion by owner succeeds}
+        '401': {description: Authentication required}
+        '403': {description: File belongs to another user}
+        '404': {description: File not found}
+        '409': {description: Upload is not complete}
+        '503': {description: Deletion retained for reconciliation}
+  /api/v1/files/{id}/metadata:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/Actor'}
+    get:
+      tags: [Files]
+      operationId: getFileMetadata
+      x-task-id: 103
+      responses:
+        '200':
+          description: Available file metadata; owner only.
+          content: {application/json: {schema: {$ref: '#/components/schemas/FileResponse'}}}
+        '401': {description: Authentication required}
+        '403': {description: File belongs to another user}
+        '404': {description: File not found or no longer available}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    Id: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    Actor:
+      name: X-User-Id
+      in: header
+      required: true
+      description: Injected by Gateway from the verified JWT; caller values are discarded.
+      schema: {type: string, format: uuid}
+  responses:
+    Invalid:
+      description: Invalid or empty file, or MIME signature mismatch.
+      content: {application/json: {schema: {$ref: '#/components/schemas/FileError'}}}
+  schemas:
+    FileResponse:
+      type: object
+      required: [id, ownerId, name, contentType, size, sha256, downloadUrl]
+      properties:
+        id: {type: string, format: uuid}
+        ownerId: {type: string, format: uuid}
+        name: {type: string, maxLength: 200}
+        contentType: {type: string}
+        size: {type: integer, format: int64, minimum: 1, maximum: 52428800}
+        sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+        downloadUrl: {type: string}
+    FileError:
+      type: object
+      required: [status, message]
+      properties:
+        status: {type: integer}
+        message: {type: string}

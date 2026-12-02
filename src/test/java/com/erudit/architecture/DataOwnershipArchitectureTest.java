@@ -13,7 +13,7 @@ class DataOwnershipArchitectureTest {
                 .doesNotContain("name: erudit-internal", "name: erudit-edge");
     }
     @Test void servicesOwnTheirImportsRepositoriesAndForeignKeys() throws Exception {
-        var namespaces = Map.of("erudit-admin", "admin", "erudit-user", "user", "erudit-content", "content",
+        var namespaces = Map.of("erudit-file", "file", "erudit-admin", "admin", "erudit-user", "user", "erudit-content", "content",
                 "erudit-quiz", "quiz", "erudit-payment", "payment", "erudit-notificator", "notificator",
                 "erudit-event-receiver", "eventreceiver", "erudit-ai-platform", "aiplatform");
         for (var service : namespaces.entrySet()) {

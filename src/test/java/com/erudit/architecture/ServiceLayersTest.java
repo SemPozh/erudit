@@ -27,7 +27,7 @@ class ServiceLayersTest {
                 .should().dependOnClassesThat().resideInAPackage("..controller..").check(imported);
         classes().that().resideInAPackage("..repository..")
                 .should().onlyBeAccessed().byAnyPackage("..service..","..repository..").check(imported);
-        var owners=List.of("admin","user","content","quiz","payment","notificator","eventreceiver","aiplatform");
+        var owners=List.of("file","admin","user","content","quiz","payment","notificator","eventreceiver","aiplatform");
         for(String owner:owners){
             var foreign=owners.stream().filter(name->!name.equals(owner))
                     .flatMap(name->List.of("controller","service","repository","model","config","dto").stream()

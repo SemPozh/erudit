@@ -9,9 +9,11 @@ $env:BUILD_REVISION=$Revision;$env:BUILD_DATE=[DateTimeOffset]::UtcNow.ToString(
 $dirty=& git -C $repoRoot status --porcelain --untracked-files=all
 $env:BUILD_WORKTREE_STATE=if($dirty){'dirty'}else{'clean'}
 $composeArgs=@('compose','--project-directory',$repoRoot,'-p',$Project,'-f',(Join-Path $repoRoot 'docker-compose.yml'))
-$apps=@('config-server','discovery-server','gateway','user-service','content-service','quiz-service','event-receiver','ai-platform','notificator','payment-service','admin-service')
+$apps=@('file-service','config-server','discovery-server','gateway','user-service','content-service','quiz-service','event-receiver','ai-platform','notificator','payment-service','admin-service')
 $report=@()
 try{
+    & docker @composeArgs build minio
+    if($LASTEXITCODE -ne 0){throw 'MinIO source image build failed'}
     for($offset=0;$offset -lt $apps.Count;$offset+=2){
         & docker @composeArgs build @($apps|Select-Object -Skip $offset -First 2)
         if($LASTEXITCODE -ne 0){throw 'Image build failed'}
@@ -28,5 +30,5 @@ try{
     }
     $null=New-Item -ItemType Directory (Join-Path $repoRoot 'build') -Force
     $report|ConvertTo-Json -Depth 5|Set-Content (Join-Path $repoRoot 'build/images-report.json')
-    Write-Output 'Image checks passed: all 11 applications, immutable content digests, Git/UTC labels and non-root UID 10001.'
+    Write-Output 'Image checks passed: all 12 applications, immutable content digests, Git/UTC labels and non-root UID 10001.'
 }finally{$env:BUILD_REVISION=$oldRevision;$env:BUILD_DATE=$oldDate;$env:BUILD_WORKTREE_STATE=$oldState}

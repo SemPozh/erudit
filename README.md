@@ -5,7 +5,7 @@
 [открытые задачи](tasks/todo/). Инфраструктура Kafka/MinIO внедряется следующими
 задачами; описанное ниже окружение остаётся рабочей базой.
 
-Восемь бизнес-сервисов, Gateway, Config Server, Eureka, семь PostgreSQL и ClickHouse.
+Девять бизнес-сервисов, Gateway, Config Server, Eureka, восемь PostgreSQL, ClickHouse и MinIO.
 Root Gradle — агрегатор и архитектурные/contract tests, без приложения, datasource
 и монолитного Docker image. Модули перечислены в `settings.gradle.kts`.
 
@@ -34,6 +34,7 @@ http://localhost:18089/swagger-ui/index.html. Секреты окружения 
 - [Удаление legacy, соответствие маршрутов и история](docs/legacy-retirement.md)
 - [Изоляция баз и baseline](docs/database-isolation.md)
 - [Gateway Swagger](docs/gateway-swagger.md)
+- [File service, streaming API and recovery](docs/file-service.md)
 
 В ветке ЛР3 внешние API защищены Spring Security и JWT в заголовке `Authorization: Bearer <token>`.
 Роль и `X-User-Id` формирует Gateway из проверенного токена; пользовательские значения этих заголовков игнорируются.
@@ -41,7 +42,7 @@ http://localhost:18089/swagger-ui/index.html. Секреты окружения 
 AI/payment/notificator работают локально, email/push/SMS не отправляются.
 Сервисные OpenAPI в `services/erudit-*/src/main/resources/static/openapi.yaml` —
 источник внешнего контракта. `docs/api/public-operations.json` фиксирует утверждённые
-84 method/path/operationId. Изменение списка требует явного обновления baseline.
+88 method/path/operationId. Изменение списка требует явного обновления baseline.
 
 История ЛР1 сохранена в Git и `docs/history/legacy-inventory.json`;
 старые aliases уже не входили в сервисные контракты после №93. Исторические

@@ -27,6 +27,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @Testcontainers @AutoConfigureMockMvc
 @SpringBootTest(properties={"spring.cloud.config.enabled=false","eureka.client.enabled=false","spring.config.name=isolated-test","media.storage-path=build/workflow-media"})
 class ContentWorkflowIntegrationTest {
+    @MockitoBean com.erudit.integration.event.DomainEventPublisher eventPublisher;
     @Container @ServiceConnection static final PostgreSQLContainer POSTGRES=new PostgreSQLContainer("postgres:17-alpine");
     static final UUID USER=UUID.fromString("00000000-0000-0000-0000-000000000001");
     static final UUID CATEGORY=UUID.fromString("10000000-0000-0000-0000-000000000001");

@@ -14,6 +14,7 @@ include("platform:erudit-observability")
 include("platform:erudit-integration")
 
 include(
+    "services:erudit-file",
     "infrastructure:erudit-config-server",
     "infrastructure:erudit-discovery-server",
     "infrastructure:erudit-gateway",

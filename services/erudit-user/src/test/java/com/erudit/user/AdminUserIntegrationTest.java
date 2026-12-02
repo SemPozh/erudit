@@ -14,6 +14,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @Testcontainers @AutoConfigureMockMvc
 @SpringBootTest(properties={"spring.cloud.config.enabled=false","eureka.client.enabled=false","spring.config.name=isolated-test","erudit.jwt.secret=local-erudit-jwt-secret-at-least-32-bytes"})
 class AdminUserIntegrationTest{
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.erudit.integration.event.DomainEventPublisher eventPublisher;
     @Container @ServiceConnection static final PostgreSQLContainer POSTGRES=new PostgreSQLContainer("postgres:17-alpine");
     @Autowired MockMvc mvc;
     @Autowired com.erudit.user.adapter.out.persistence.SocialRepository social;
