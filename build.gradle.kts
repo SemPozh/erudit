@@ -22,7 +22,18 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 tasks.jar { enabled = false }
+val verifyEventTopology by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Validate Lab 4 event topology and integration boundaries"
+    commandLine(providers.environmentVariable("PYTHON").getOrElse("python"), "scripts/event_topology.py")
+}
+val testEventTopology by tasks.registering(Exec::class) {
+    group = "verification"
+    commandLine(providers.environmentVariable("PYTHON").getOrElse("python"), "scripts/test_event_topology.py")
+}
+tasks.check { dependsOn(verifyEventTopology, testEventTopology) }
 tasks.test {
+    dependsOn(verifyEventTopology, testEventTopology)
     useJUnitPlatform()
     dependsOn(subprojects.filter { it.name.startsWith("erudit-") }.map { "${it.path}:classes" })
     inputs.files(fileTree("services") { include("*/src/main/**", "*/build.gradle.kts", "*/build/classes/java/main/**") })

@@ -54,7 +54,7 @@ $results.Add('PASS: AI recovery; circuit CLOSED confirmed by Prometheus')
     # Gateway and Content have independent Eureka caches after a dependency restart.
     $paymentReady=$false
     for($i=0;$i -lt 90;$i++){
-        try{$null=Invoke-WebRequest "$BaseUrl/api/v1/subscriptions/plans" -TimeoutSec 5;$paymentReady=$true;break}catch{Start-Sleep -Seconds 2}
+        try{$null=Invoke-WebRequest "$BaseUrl/api/v1/subscriptions/plans" -Headers $headers -TimeoutSec 5;$paymentReady=$true;break}catch{Start-Sleep -Seconds 2}
     }
     Assert-Contract $paymentReady 'Payment route did not recover in Gateway'
     # Content's Feign discovery cache and circuit recover independently of Gateway.

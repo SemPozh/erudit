@@ -1,7 +1,9 @@
 param([string]$BaseUrl="http://localhost:18089",[string]$Report="build/demo-contract-results.xml",[switch]$LibraryOnly,[switch]$TraceHttp)
 $ErrorActionPreference="Stop"
 $cases=[ordered]@{};$activeCase="readiness";$documents=@()
-$headers=@{"X-User-Id"="00000000-0000-0000-0000-000000000001";"X-Request-ID"="demo-contract-"+[guid]::NewGuid()}
+. (Join-Path $PSScriptRoot 'smoke-auth.ps1')
+$headers=Get-SmokeHeaders -BaseUrl $BaseUrl
+$supervisorHeaders=$headers.Clone()
 function Assert-Contract($condition,[string]$message){if(-not $condition){throw $message}}
 function Resolve-Node($doc,$node){
     while($node -and $node.Contains('$ref')){
@@ -41,9 +43,10 @@ function Assert-Schema($doc,$schema,$value,[string]$location='$'){
 }
 function Invoke-Contract([string]$method,[string]$path,[int]$expected=200,$body=$null){
     $script:activeCase="$method $path [$expected]";$cases[$script:activeCase]=$null
-    $arguments=@{Uri="$BaseUrl$path";Method=$method;Headers=$headers;SkipHttpErrorCheck=$true;TimeoutSec=20}
+    $requestHeaders=if($path.StartsWith('/api/v1/admin/')){$supervisorHeaders}else{$headers}
+    $arguments=@{Uri="$BaseUrl$path";Method=$method;Headers=$requestHeaders;SkipHttpErrorCheck=$true;TimeoutSec=20}
     if($null -ne $body){$arguments.ContentType="application/json";$arguments.Body=($body|ConvertTo-Json -Depth 20 -Compress)}
-    if($TraceHttp){Write-Host ("REQUEST $method $path headers="+($headers|ConvertTo-Json -Compress)+" body="+($body|ConvertTo-Json -Depth 20 -Compress))}
+    if($TraceHttp){Write-Host "REQUEST $method $path (authenticated; credentials and body omitted)"}
     $response=Invoke-WebRequest @arguments
     if($TraceHttp){Write-Host ("RESPONSE status="+$response.StatusCode+" headers="+($response.Headers|ConvertTo-Json -Compress)+" body="+$response.Content)}
     Assert-Contract ($response.StatusCode -eq $expected) "$method $path expected $expected, got $($response.StatusCode): $($response.Content)"
@@ -99,6 +102,7 @@ try{
     $activeCase='POST /api/v1/media multipart';$cases[$activeCase]=$null
     $client=[Net.Http.HttpClient]::new();$multipart=[Net.Http.MultipartFormDataContent]::new()
     try{
+        $client.DefaultRequestHeaders.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::Parse($headers.Authorization)
         $bytes=[Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a+p0AAAAASUVORK5CYII=')
         $file=[Net.Http.ByteArrayContent]::new($bytes);$file.Headers.ContentType=[Net.Http.Headers.MediaTypeHeaderValue]::new('image/png')
         $multipart.Add($file,'file','demo.png')

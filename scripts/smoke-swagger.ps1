@@ -8,8 +8,9 @@ if(-not $ready){throw "Swagger catalog is unavailable"}
 if($config.urls.Count -ne 8){throw "Expected every business module"}
 foreach($entry in $config.urls){
     $raw=Invoke-WebRequest "$BaseUrl$($entry.url)" -TimeoutSec 10
-    if($raw.Content -match '/internal/|securitySchemes'){throw "Private contract exposed: $($entry.name)"}
+    if($raw.Content -match '/internal/'){throw "Private contract exposed: $($entry.name)"}
     $spec=$raw.Content|ConvertFrom-Json
+    if($spec.components.securitySchemes.bearerAuth.scheme -ne 'bearer' -or 'bearerAuth' -notin $spec.security[0].PSObject.Properties.Name){throw "JWT security missing: $($entry.name)"}
     if($spec.servers[0].url -ne '/'){throw "Try it out must use Gateway origin"}
 }
 $ui=Invoke-WebRequest "$BaseUrl/swagger-ui/index.html" -TimeoutSec 10
