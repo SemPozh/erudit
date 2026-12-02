@@ -25,7 +25,9 @@ jobs:
           python scripts/test_event_topology.py
       - name: Verify authenticated smoke helpers
         shell: pwsh
-        run: ./scripts/test-smoke-auth.ps1
+        run: |
+          ./scripts/test-smoke-auth.ps1
+          ./scripts/test-smoke-platform.ps1
       - id: impact
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}

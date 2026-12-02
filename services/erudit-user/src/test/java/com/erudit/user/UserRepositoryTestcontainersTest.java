@@ -22,6 +22,21 @@ import org.testcontainers.junit.jupiter.*;import org.testcontainers.postgresql.P
   }
   assertThat(repository.credentials("demo@erudit.local").orElseThrow().user().role()).isEqualTo("SUPERVISOR");
  }
+ @Test void seedPasswordCorrectionPreservesAnAlreadyChangedPassword() throws Exception {
+  var jdbc=JdbcClient.create(new DriverManagerDataSource(DB.getJdbcUrl(),DB.getUsername(),DB.getPassword()));
+  var original=repository.credentials("demo@erudit.local").orElseThrow().passwordHash();
+  var changed=new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode("changed-by-owner");
+  try {
+   jdbc.sql("UPDATE users SET password_hash=:hash WHERE email='demo@erudit.local'").param("hash",changed).update();
+   try(var connection=java.sql.DriverManager.getConnection(DB.getJdbcUrl(),DB.getUsername(),DB.getPassword())) {
+    org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(connection,
+        new org.springframework.core.io.FileSystemResource("src/main/resources/db/migration/V4__correct_seed_password.sql"));
+   }
+   assertThat(repository.credentials("demo@erudit.local").orElseThrow().passwordHash()).isEqualTo(changed);
+  } finally {
+   jdbc.sql("UPDATE users SET password_hash=:hash WHERE email='demo@erudit.local'").param("hash",original).update();
+  }
+ }
  @Test void coversCrudSearchVerificationAndSettings(){var user=repository.create("new@example.com","New","hash","LEARNER","token",OffsetDateTime.now().plusHours(1));assertThat(repository.get(user.id())).isPresent();assertThat(repository.credentials("NEW@example.com")).get().extracting(v->v.passwordHash()).isEqualTo("hash");assertThat(repository.search("New",0,20)).hasSize(1);assertThat(repository.count("New")).isOne();assertThat(repository.verify("token")).isTrue();assertThat(repository.update(user.id(),"Updated").displayName()).isEqualTo("Updated");assertThat(repository.settings(user.id()).locale()).isEqualTo("ru");assertThat(repository.save(new UserSettings(user.id(),"en",20)).dailyGoal()).isEqualTo(20);repository.delete(user.id());assertThat(repository.get(user.id())).isEmpty();}
  @Test void coversIdempotentFriendsAndDevices(){var a=repository.create("a@example.com","A","hash","LEARNER","a",OffsetDateTime.now().plusHours(1));var b=repository.create("b@example.com","B","hash","LEARNER","b",OffsetDateTime.now().plusHours(1));var request=social.request(a.id(),b.id());assertThat(social.request(a.id(),b.id())).isEqualTo(request);social.decide(b.id(),request,true);assertThat(social.friends(a.id(),0,20)).hasSize(1);var device=social.saveDevice(a.id(),"push-token-a","ANDROID");assertThat(social.saveDevice(a.id(),"push-token-a","ANDROID").id()).isEqualTo(device.id());assertThat(social.internal(a.id()).deviceIds()).contains(device.id());social.revokeDevice(a.id(),device.id());social.remove(a.id(),b.id());}
 }
