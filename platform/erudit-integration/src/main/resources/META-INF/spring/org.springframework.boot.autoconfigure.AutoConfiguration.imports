@@ -1,1 +1,2 @@
 com.erudit.integration.IntegrationAutoConfiguration
+com.erudit.integration.adapter.config.EventAutoConfiguration

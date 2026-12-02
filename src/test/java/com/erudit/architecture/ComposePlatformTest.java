@@ -20,7 +20,13 @@ class ComposePlatformTest {
                 assertThat(entry.getKey()).isIn("gateway", "discovery-server");
             }
         }
-        assertThat(applications).isEqualTo(11);assertThat(databases).isEqualTo(8);
+        assertThat(applications).isEqualTo(11);assertThat(databases).isEqualTo(12);
+        assertThat(services).containsKeys("kafka-1","kafka-2","kafka-3","kafka-init");
+        for(String broker:List.of("kafka-1","kafka-2","kafka-3")){
+            var environment=map(map(services.get(broker)).get("environment"));
+            assertThat(environment.get("KAFKA_DEFAULT_REPLICATION_FACTOR")).isEqualTo(3);
+            assertThat(environment.get("KAFKA_MIN_INSYNC_REPLICAS")).isEqualTo(2);
+        }
         Map<String,Object> demo=new Yaml().load(Files.readString(Path.of("docker-compose.demo.yml")));
         assertThat(map(demo.get("services"))).hasSize(8).allSatisfy((name,value)->{
             assertThat(map(value).get("profiles")).isEqualTo(List.of("demo"));

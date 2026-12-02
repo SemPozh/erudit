@@ -21,6 +21,7 @@ public class ContentWorkflowService {
     private final ContentWorkflowRepository workflows;
     private final PremiumAccessService premium;
     private final QuizCardGenerator generator;
+    private final ContentEvents events;
 
     @Transactional(readOnly=true)
     public ContentProgress progress(UUID user,UUID id) {
@@ -60,7 +61,7 @@ public class ContentWorkflowService {
         content.lock(id);
         if (!workflows.decide(id,status)) throw new CategoryConflictException("Content has already been moderated");
         workflows.audit(id,null,actor,"MODERATE_"+status,comment);
-        return items.get(id);
+        var item=items.get(id);if(status.equals("PUBLISHED"))events.published(item,actor);return item;
     }
     @Transactional
     public ContentReport report(UUID id,String reason) {
@@ -84,7 +85,7 @@ public class ContentWorkflowService {
         // Lock content first for all moderation paths, so concurrent resolutions use the same lock order.
         content.lock(report.contentId());
         if (!workflows.resolve(id,decision,normalized,actor)) throw new CategoryConflictException("Report has already been resolved");
-        if (decision.equals("ACCEPT")) workflows.archivePublished(report.contentId());
+        if (decision.equals("ACCEPT")) {workflows.archivePublished(report.contentId());events.archived(report.contentId(),actor);}
         workflows.audit(report.contentId(),id,actor,"REPORT_"+decision,normalized);
     }
     private ContentItem requirePublished(UUID id) {

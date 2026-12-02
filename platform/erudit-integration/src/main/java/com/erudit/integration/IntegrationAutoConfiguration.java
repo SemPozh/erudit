@@ -36,4 +36,5 @@ public class IntegrationAutoConfiguration {
             return () -> RequestContext.withRequestId(requestId, runnable);
         };
     }
+
 }
