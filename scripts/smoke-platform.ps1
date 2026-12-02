@@ -22,8 +22,17 @@ try{
         $service=& docker inspect $id --format '{{index .Config.Labels "com.docker.compose.service"}}'
         $health=& docker inspect $id --format '{{.State.Health.Status}}'
         if($LASTEXITCODE -ne 0 -or $health -ne 'healthy'){throw "$service is unhealthy"}
-        $bindings=& docker inspect $id --format '{{json .HostConfig.PortBindings}}'
-        if($bindings -notin @('{}','null') -and $service -ne 'gateway'){throw "Unexpected public ports: $service"}
+        $rawBindings=& docker inspect $id --format '{{json .HostConfig.PortBindings}}'
+        if($LASTEXITCODE -ne 0){throw "Cannot inspect port bindings: $service"}
+        $bindings=$rawBindings|ConvertFrom-Json -AsHashtable
+        # Match the accepted Lab 3 Compose contract and ComposePlatformTest.
+        # Task 101 will restrict Lab 4 exposure to Gateway plus opt-in diagnostics.
+        $allowedPorts=@{gateway='8080/tcp';'discovery-server'='8761/tcp'}
+        if($bindings -and $bindings.Count){
+            if(-not $allowedPorts.ContainsKey($service) -or $bindings.Count -ne 1 -or $allowedPorts[$service] -notin $bindings.Keys){
+                throw "Unexpected public ports: $service"
+            }
+        }
     }
     Invoke-PlatformCompose @("restart","user-service")
     Invoke-PlatformCompose @("up","-d","--no-build","--wait","--wait-timeout","180","user-service")
@@ -34,7 +43,7 @@ try{
         try{$users=Invoke-RestMethod "http://localhost:$Port/api/v1/users" -Headers $authHeaders -TimeoutSec 5;if($users.Count -ne 1){throw "Demo fixtures leaked into normal profile"};$ready=$true;break}catch{Start-Sleep -Seconds 2}
     }
     if(-not $ready){throw "Normal User API did not recover after restart"}
-    Write-Output "Platform smoke passed: 19 healthy containers, Gateway-only public ports, normal fixtures, User restart without rebuild."
+    Write-Output "Platform smoke passed: 19 healthy containers, only approved Gateway/Eureka ports, normal fixtures, User restart without rebuild."
 }catch{& docker @composeArgs logs --tail 60;throw}finally{
     # Only this generated test project's containers/volumes and its own temporary override.
     & docker @composeArgs down --volumes --remove-orphans
