@@ -814,12 +814,6 @@
       ]
     },
     {
-      "path": "services/erudit-notificator/src/main/java/com/erudit/notificator/service/NotificationScheduler.java",
-      "imports": [
-        "com.erudit.notificator.client.AnalyticsClient"
-      ]
-    },
-    {
       "path": "services/erudit-payment/src/main/java/com/erudit/payment/ServiceApplication.java",
       "imports": [
         "com.erudit.user.client.UserClient"
@@ -844,16 +838,7 @@
       ]
     }
   ],
-  "legacyHttp": [
-    {
-      "path": "services/erudit-notificator/src/main/java/com/erudit/notificator/client/AnalyticsClient.java",
-      "urls": [
-        "http://event-receiver:8085"
-      ],
-      "removeInTask": 108,
-      "reason": "Legacy best-effort delivery analytics becomes notifications.events via Outbox."
-    }
-  ],
+  "legacyHttp": [],
   "jobs": [
     {
       "service": "erudit-user",
@@ -877,16 +862,6 @@
         "ContentModerationRequestedV1"
       ],
       "migration": "Task 102 introduces the bounded transactional Outbox polling publisher used by content."
-    },
-    {
-      "service": "erudit-notificator",
-      "path": "services/erudit-notificator/src/main/java/com/erudit/notificator/service/NotificationScheduler.java",
-      "count": 1,
-      "events": [
-        "NotificationSentV1",
-        "NotificationFailedV1"
-      ],
-      "migration": "Task 108 replaces polling sender with Kafka delivery/retry."
     },
     {
       "service": "erudit-payment",

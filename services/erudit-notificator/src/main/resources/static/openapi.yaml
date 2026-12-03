@@ -1,6 +1,16 @@
 openapi: 3.0.3
 info: {"title": "Erudit Notification API", "version": "2.0.0", "description": " Demo fixtures require the demo Compose profile. Reset: ./scripts/reset-demo.ps1. Stateful scenarios and IDs: docs/demo-runbook.md."}
 paths:
+  /api/v1/admin/notifications/dlt/{eventId}/replay:
+    post:
+      tags: [NotificationAdmin]
+      operationId: replayDeadLetterNotification
+      parameters:
+        - {name: eventId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '202': {description: Replay accepted}
+        '404': {description: DLT entry not found}
+        '409': {description: Entry was already replayed}
   /api/v1/notifications/preferences:
     get: {tags: [Notifications], operationId: getPreferences, parameters: [{$ref: '#/components/parameters/UserId'}], responses: {'200': {description: Preferences, content: {application/json: {schema: {$ref: '#/components/schemas/PreferenceResponse'}}}}}}
     put: {tags: [Notifications], operationId: updatePreferences, parameters: [{$ref: '#/components/parameters/UserId'}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PreferenceRequest'}}}}, responses: {'200': {description: Updated, content: {application/json: {schema: {$ref: '#/components/schemas/PreferenceResponse'}}}}}}
