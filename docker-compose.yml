@@ -435,6 +435,7 @@ services:
       config-server: {condition: service_healthy}
       discovery-server: {condition: service_healthy}
       notification-postgres: {condition: service_healthy}
+      kafka-init: {condition: service_completed_successfully}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8088/actuator/health"]

@@ -1,0 +1,3 @@
+package com.erudit.notificator;
+import com.tngtech.archunit.core.importer.*;import org.junit.jupiter.api.Test;import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+class CleanArchitectureTest {@Test void domainAndApplicationDoNotDependOnAdaptersOrFrameworks(){var classes=new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages("com.erudit.notificator");noClasses().that().resideInAnyPackage("..domain..","..application..") .should().dependOnClassesThat().resideInAnyPackage("org.springframework..","org.apache.kafka..","java.sql..","..adapter..","..openapi..").check(classes);}}
