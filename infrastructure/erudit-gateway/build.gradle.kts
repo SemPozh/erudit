@@ -16,6 +16,7 @@ dependencies {
     "implementation"("org.springframework.retry:spring-retry")
     "implementation"("org.springframework.boot:spring-boot-starter-aspectj")
     "testImplementation"("org.springframework.boot:spring-boot-starter-test")
+    "testImplementation"("com.tngtech.archunit:archunit:1.5.1")
     "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
 }
 

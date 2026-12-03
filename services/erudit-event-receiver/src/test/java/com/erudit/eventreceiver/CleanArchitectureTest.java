@@ -1,0 +1,3 @@
+package com.erudit.eventreceiver;
+import com.tngtech.archunit.core.importer.*;import org.junit.jupiter.api.Test;import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+class CleanArchitectureTest {@Test void ingestionDoesNotKnowWebAdapters(){var c=new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages("com.erudit.eventreceiver");noClasses().that().resideInAnyPackage("com.erudit.eventreceiver.model..","com.erudit.eventreceiver.service..","com.erudit.eventreceiver.repository..") .should().dependOnClassesThat().resideInAnyPackage("com.erudit.eventreceiver.controller..","com.erudit.eventreceiver.openapi..").check(c);}}

@@ -1,0 +1,3 @@
+package com.erudit.aiplatform;
+import com.tngtech.archunit.core.importer.*;import org.junit.jupiter.api.Test;import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+class CleanArchitectureTest {@Test void providerCoreDoesNotKnowTransport(){var c=new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages("com.erudit.aiplatform");noClasses().that().resideInAPackage("com.erudit.aiplatform.service..") .should().dependOnClassesThat().resideInAnyPackage("com.erudit.aiplatform.controller..","com.erudit.aiplatform.adapter..","com.erudit.aiplatform.openapi..","org.apache.kafka..").check(c);}}

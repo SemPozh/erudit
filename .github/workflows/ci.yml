@@ -23,6 +23,7 @@ jobs:
         run: |
           python scripts/event_topology.py
           python scripts/test_event_topology.py
+          python scripts/verify-clean-architecture.py
       - name: Verify authenticated smoke helpers
         shell: pwsh
         run: |
@@ -63,7 +64,7 @@ jobs:
           retention-days: 7
 
   test:
-    needs: [plan, module_tests, build, infrastructure-smoke, system-smoke]
+    needs: [plan, module_tests, build, infrastructure-smoke, system-smoke, lab4-acceptance]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -145,3 +146,20 @@ jobs:
       - name: Remove disposable demo stack
         if: always()
         run: docker compose -p erudit-demo-ci -f docker-compose.yml -f docker-compose.demo.yml --profile demo down --volumes --remove-orphans
+
+  lab4-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run reproducible Lab 4 acceptance
+        shell: pwsh
+        run: ./scripts/smoke-lab4.ps1 -Project erudit-demo-lab4
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lab4-acceptance
+          path: build/lab4-acceptance.json
+      - name: Remove disposable Lab 4 stack
+        if: always()
+        run: docker compose -p erudit-demo-lab4 -f docker-compose.yml -f docker-compose.demo.yml --profile demo down --volumes --remove-orphans

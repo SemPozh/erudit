@@ -1,0 +1,3 @@
+package com.erudit.gateway;
+import com.tngtech.archunit.core.importer.*;import org.junit.jupiter.api.Test;import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+class CleanArchitectureTest {@Test void gatewayDoesNotImportBusinessImplementations(){var c=new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages("com.erudit.gateway");noClasses().should().dependOnClassesThat().resideInAnyPackage("com.erudit.user..","com.erudit.content..","com.erudit.quiz..","com.erudit.payment..","com.erudit.aiplatform..","com.erudit.notificator..","com.erudit.eventreceiver..").check(c);}}

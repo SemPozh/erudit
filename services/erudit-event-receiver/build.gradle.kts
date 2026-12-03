@@ -22,6 +22,7 @@ dependencies {
     "testImplementation"("org.testcontainers:testcontainers-junit-jupiter:2.0.5")
     "testImplementation"("org.testcontainers:testcontainers-postgresql:2.0.5")
     "testImplementation"("org.testcontainers:testcontainers-clickhouse:2.0.5")
+    "testImplementation"("com.tngtech.archunit:archunit:1.5.1")
     "testImplementation"("org.springframework.boot:spring-boot-testcontainers")
     "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
     "compileOnly"("org.projectlombok:lombok:1.18.42")
