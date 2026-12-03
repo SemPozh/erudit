@@ -307,6 +307,12 @@
   },
   {
     "owner": "erudit-notificator",
+    "method": "POST",
+    "path": "/api/v1/admin/notifications/dlt/{eventId}/replay",
+    "operationId": "replayDeadLetterNotification"
+  },
+  {
+    "owner": "erudit-notificator",
     "method": "GET",
     "path": "/api/v1/notifications/preferences",
     "operationId": "getPreferences"
