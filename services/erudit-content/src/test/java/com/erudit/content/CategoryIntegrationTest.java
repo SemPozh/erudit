@@ -35,12 +35,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
         "media.storage-path=build/test-media"
 })
 class CategoryIntegrationTest {
-    @org.springframework.test.context.bean.override.mockito.MockitoBean
-    com.erudit.integration.event.DomainEventPublisher eventPublisher;
     @Container
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.erudit.integration.event.DomainEventPublisher eventPublisher;
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
 
@@ -122,19 +122,10 @@ class CategoryIntegrationTest {
                 .andExpect(jsonPath("$.data", hasSize(6)));
     }
 
-    @Test
-    void mediaUploadDownloadAndLimitsWork() throws Exception {
-        byte[] png = {(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
-        MockMultipartFile file = new MockMultipartFile("file", "demo.png", "image/png", png);
-        String body = mvc.perform(multipart("/api/v1/media").file(file)).andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        String id = body.substring(body.indexOf("\"id\":\"") + 6, body.indexOf("\",\"url\""));
-        mvc.perform(get("/api/v1/media/{id}", id)).andExpect(status().isOk())
-                .andExpect(header().string("Content-Type", "image/png"));
-        mvc.perform(multipart("/api/v1/media").file(new MockMultipartFile("file", "bad.png", "image/png", new byte[17])))
-                .andExpect(status().isBadRequest());
-        mvc.perform(multipart("/api/v1/media").file(new MockMultipartFile("file", "fake.png", "image/png", "not png".getBytes())))
-                .andExpect(status().isBadRequest());
+    @Test void retiredMediaEndpointsReturnGone() throws Exception {
+        mvc.perform(multipart("/api/v1/media").file(new MockMultipartFile("file","old.png","image/png",new byte[]{1})))
+                .andExpect(status().isGone());
+        mvc.perform(get("/api/v1/media/{id}",UUID.randomUUID())).andExpect(status().isGone());
     }
 
     @org.springframework.test.context.bean.override.mockito.MockitoBean
@@ -146,7 +137,7 @@ class CategoryIntegrationTest {
         UUID user = UUID.fromString("00000000-0000-0000-0000-000000000001");
         var item = content.create(new com.erudit.content.service.ContentItemService.Draft(
                 UUID.fromString("10000000-0000-0000-0000-000000000001"), "ARTICLE", "Premium test article",
-                "Secret description", "Secret body", "https://example.com/premium.mp4", "BEGINNER", 5, true, java.util.List.of()));
+                "Secret description", "Secret body", null, "BEGINNER", 5, true, java.util.List.of()));
         mvc.perform(post("/internal/v1/moderation").contentType(MediaType.APPLICATION_JSON).content(String.format("{\"contentId\":\"%s\",\"status\":\"PUBLISHED\"}",item.id()))).andExpect(status().isOk());
         org.mockito.Mockito.when(entitlements.get(user)).thenReturn(
                 new com.erudit.integration.InternalContracts.Entitlement(user,true,null));
@@ -155,7 +146,7 @@ class CategoryIntegrationTest {
         org.mockito.Mockito.when(entitlements.get(user)).thenThrow(new IllegalStateException("offline"));
         mvc.perform(get("/api/v1/content/{id}",item.id())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.body").value("Premium content"))
-                .andExpect(jsonPath("$.data.mediaUrl").isEmpty());
+                .andExpect(jsonPath("$.data.fileId").isEmpty());
         mvc.perform(get("/api/v1/content").param("query","Premium test article")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].description").value("Premium content"));
     }

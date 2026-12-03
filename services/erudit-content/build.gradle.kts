@@ -1,6 +1,7 @@
 apply(from = rootProject.file("gradle/service-conventions.gradle"))
 
 dependencies {
+    "implementation"("org.springframework.boot:spring-boot-starter-kafka")
     "implementation"(project(":platform:erudit-observability"))
     "implementation"(project(":platform:erudit-integration"))
     "implementation"(project(":services:erudit-ai-platform"))
@@ -21,6 +22,7 @@ dependencies {
     "testImplementation"("org.springframework.boot:spring-boot-testcontainers")
     "testImplementation"("org.testcontainers:testcontainers-junit-jupiter:2.0.5")
     "testImplementation"("org.testcontainers:testcontainers-postgresql:2.0.5")
+    "testImplementation"("com.tngtech.archunit:archunit:1.5.1")
     "runtimeOnly"("org.postgresql:postgresql")
     "runtimeOnly"("org.flywaydb:flyway-database-postgresql")
     "compileOnly"("org.projectlombok:lombok:1.18.42")

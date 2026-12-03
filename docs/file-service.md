@@ -1,47 +1,36 @@
-# File service (task 103)
+# Файловый сервис ЛР4
 
-`erudit-file` owns its PostgreSQL metadata and MinIO objects. Start the stack with
-`docker compose up --build -d --wait`. Only Gateway exposes the file HTTP API;
-file-service, file-postgres and MinIO have no published host ports. MinIO is built
-from the official `RELEASE.2025-10-15T17-29-55Z` source because its former binary
-registries no longer support anonymous pulls. The first source build takes longer;
-subsequent builds reuse Docker layers.
+`erudit-file` владеет собственной PostgreSQL и приватным bucket MinIO. Клиенты
+обращаются только к Gateway: POST multipart `/api/v1/files`, GET `/{id}`,
+GET `/{id}/metadata`, DELETE `/{id}`. Все операции требуют Bearer JWT.
+Gateway заменяет `X-User-Id` значением `sub`; чтение и удаление разрешены владельцу.
 
-Gateway Swagger includes the service-owned contract. Authenticate with a Bearer
-token, then use:
+Лимит файла — 20 MiB; MIME allowlist: PNG, JPEG, PDF, text/plain, MP3, MP4. Проверяется
+заявленный MIME, а не содержимое документа. Имя нормализуется, пути и управляющие
+символы удаляются. SHA-256 вычисляется при передаче в MinIO. Servlet сохраняет
+multipart на диск; MinIO SDK использует ограниченные части по 5 MiB. Скачивание
+передаёт InputStream с attachment и nosniff, без загрузки всего файла в heap.
 
-* `POST /api/v1/files`: multipart `file`; optional UUID `Idempotency-Key`.
-* `GET /api/v1/files/{id}`: streamed download.
-* `GET /api/v1/files/{id}/metadata`: owner-checked metadata and download URL.
-* `DELETE /api/v1/files/{id}`: owner-checked, idempotent deletion.
+Загрузка сначала фиксирует PENDING, затем сохраняет объект и одной транзакцией
+переводит метаданные в READY с FileStored в Outbox. При ошибке удаляется объект;
+незавершённая очистка остаётся в БД для повторной попытки. Потеря подтверждения
+успешного commit не приводит к удалению READY объекта. Повторный POST создаёт
+новый файл; клиенту не обещается идемпотентность загрузки.
 
-Gateway derives `X-User-Id` from the verified JWT. Metadata and downloads are
-owner-only in this initial API. Reusing an upload key with different bytes,
-name or MIME returns 409. File IDs are never reused after deletion. The maximum
-file size is 50 MiB; PNG, JPEG, MPEG audio, MP4 and PDF require matching signatures.
-Names are normalized and SHA-256 is calculated while spooling to a temporary
-file. Multipart data is spooled to disk, and Gateway forwards bounded chunks;
-neither layer joins an entire file in heap. Download streams close with the HTTP
-resource. Temporary files are removed after each attempt.
+Удаление переводит READY в DELETING, удаляет объект и одной транзакцией фиксирует
+DELETED с FileDeleted. Повторный DELETE владельца возвращает 204 без нового
+события. Раз в минуту recovery обрабатывает до 50 PENDING/DELETING старше 10 минут.
+Незавершённая загрузка не порождает FileDeleted. Tombstone сохраняется для повторов.
+Недоступность хранилища возвращает 503; объекты в процессе изменения — 409.
 
-## Failure recovery
+Compose собирает MinIO из исходного закреплённого релиза
+RELEASE.2025-10-15T17-29-55Z: готовые публичные образы больше недоступны.
+Первая сборка требует сети для Go dependencies. Настройки: MINIO_ENDPOINT,
+MINIO_ACCESS_KEY, MINIO_SECRET_KEY, MINIO_BUCKET, FILE_DB_USER, FILE_DB_PASSWORD.
+Локальные значения Compose предназначены для разработки. Порты MinIO и БД
+не публикуются; данные находятся в отдельных volumes.
 
-Metadata transitions `STAGING -> STORED -> DELETING -> DELETED`. Metadata is
-reserved before object upload. The transition to STORED and FileStored Outbox
-entry commit in one local SQL transaction after successful object storage.
-Deletion first hides metadata, then removes the object, then atomically records
-DELETED and FileDeleted. A repeated delete does not create another event.
-
-SQL and object storage have no shared transaction. A bounded reconciliation poll
-cleans interrupted STAGING operations and completes DELETING operations older
-than 15 minutes. SDK calls time out after two minutes. Failed cleanup keeps its
-state for a later poll. An upload whose final SQL transaction fails cannot become
-visible or publish FileStored; its orphan is reclaimed. Kafka outages retain the
-committed Outbox entry. Events contain IDs, MIME and size, without file bytes,
-filenames or credentials.
-
-Run `./gradlew :services:erudit-file:check` for framework-free use-case tests,
-ArchUnit, HTTP/storage PostgreSQL + MinIO tests, transaction rollback checks and
-a real Kafka FileStored/FileDeleted round trip. The MinIO test image uses the
-same source Dockerfile as Compose. Gateway tests additionally cover trusted user
-context and incremental upload limits.
+Проверка: `./gradlew :services:erudit-file:test :services:erudit-file:build`.
+Testcontainers собирает тот же MinIO Dockerfile и запускает настоящие PostgreSQL,
+MinIO и Kafka. HTTP-сценарий проходит через отдельный Gateway с подписанным JWT,
+проверяет владельца, ограничения, скачивание, повторы удаления и события Kafka.

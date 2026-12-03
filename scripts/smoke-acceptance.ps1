@@ -16,7 +16,7 @@ $owners=[ordered]@{
     'config-server'='erudit-config-server';'discovery-server'='erudit-discovery-server';'gateway'='erudit-gateway'
     'user-service'='erudit-user';'content-service'='erudit-content';'quiz-service'='erudit-quiz'
     'event-receiver'='erudit-event-receiver';'ai-platform'='erudit-ai-platform';'notificator'='erudit-notificator'
-    'payment-service'='erudit-payment';'admin-service'='erudit-admin'
+    'payment-service'='erudit-payment';'admin-service'='erudit-admin';'file-service'='erudit-file'
 }
 $results=[Collections.Generic.List[object]]::new()
 try{
@@ -28,7 +28,7 @@ try{
         if(@($expected|Where-Object{$_ -notin $up}).Count -eq 0){$ready=$true;break}
         Start-Sleep -Seconds 2
     }
-    if(-not $ready){throw 'Not all 10 Eureka clients are UP'}
+    if(-not $ready){throw 'Not all 11 Eureka clients are UP'}
     foreach($entry in $owners.GetEnumerator()){
         $record=[ordered]@{service=$entry.Key;application=$entry.Value;registry='FAIL';config='FAIL'}
         $results.Add($record)
@@ -57,4 +57,4 @@ try{
     $null=New-Item -ItemType Directory (Join-Path $repoRoot 'build') -Force
     $results.ToArray()|ConvertTo-Json -Depth 6|Set-Content (Join-Path $repoRoot 'build/acceptance-platform.json')
 }
-Write-Output 'Platform acceptance passed: 11 applications, 10 Eureka clients + standalone registry, Config imports/native bootstrap, Gateway Swagger.'
+Write-Output 'Platform acceptance passed: 12 applications, 11 Eureka clients + standalone registry, Config imports/native bootstrap, Gateway Swagger.'

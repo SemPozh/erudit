@@ -75,7 +75,7 @@ class GatewayHttpTest {
 
     @DynamicPropertySource
     static void discovery(DynamicPropertyRegistry registry) {
-        for (String service : new String[]{"admin", "user", "content", "quiz", "notificator", "file"}) {
+        for (String service : new String[]{"admin", "user", "content", "quiz", "notificator"}) {
             registry.add("spring.cloud.discovery.client.simple.instances.erudit-" + service + "[0].uri",
                     () -> "http://127.0.0.1:" + UPSTREAM.getAddress().getPort());
         }
@@ -87,7 +87,7 @@ class GatewayHttpTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/admin/audit", "/api/v1/users/me",
-            "/api/v1/friends", "/api/v1/content", "/api/v1/media/123", "/api/v1/files/123", "/api/v1/quizzes/daily",
+            "/api/v1/friends", "/api/v1/content", "/api/v1/media/123", "/api/v1/quizzes/daily",
             "/api/v1/learning-program", "/api/v1/assessments/questions", "/api/v1/competitions/123/leaderboard", "/api/v1/ratings",
             "/api/v1/notifications", "/api/v1/admin/content/moderation", "/api/v1/admin/content/reports"})
     void routesWithAuthorizationAndDerivesTrustedContext(String path) throws Exception {

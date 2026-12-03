@@ -1,2 +1,12 @@
 server:
   port: ${SERVER_PORT:8086}
+erudit:
+  generation:
+    consumer:
+      enabled: true
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/erudit_ai}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}

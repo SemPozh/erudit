@@ -14,13 +14,13 @@ include("platform:erudit-observability")
 include("platform:erudit-integration")
 
 include(
-    "services:erudit-file",
     "infrastructure:erudit-config-server",
     "infrastructure:erudit-discovery-server",
     "infrastructure:erudit-gateway",
     "services:erudit-admin",
     "services:erudit-user",
     "services:erudit-content",
+    "services:erudit-file",
     "services:erudit-quiz",
     "services:erudit-event-receiver",
     "services:erudit-ai-platform",

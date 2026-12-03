@@ -33,19 +33,17 @@ public class RequestBodyLimitFilter implements WebFilter, Ordered {
             return Mono.error(tooLarge());
         }
         if (exchange.getRequest().getPath().value().equals("/api/v1/files")) {
-            // Multipart is spooled to disk by the file service. Bound each chunk without joining it in heap.
-            return chain.filter(exchange.mutate().request(new ServerHttpRequestDecorator(exchange.getRequest()) {
+            var size = new java.util.concurrent.atomic.AtomicLong();
+            var request = new ServerHttpRequestDecorator(exchange.getRequest()) {
                 @Override public Flux<DataBuffer> getBody() {
-                    return Flux.defer(() -> {
-                        var received = new java.util.concurrent.atomic.AtomicLong();
-                        return super.getBody().handle((buffer, sink) -> {
-                            if (received.addAndGet(buffer.readableByteCount()) > maxBytes) {
-                                DataBufferUtils.release(buffer); sink.error(tooLarge());
-                            } else sink.next(buffer);
-                        });
+                    return super.getBody().handle((buffer, sink) -> {
+                        if (size.addAndGet(buffer.readableByteCount()) > maxBytes) {
+                            DataBufferUtils.release(buffer); sink.error(tooLarge());
+                        } else { sink.next(buffer); }
                     });
                 }
-            }).build());
+            };
+            return chain.filter(exchange.mutate().request(request).build());
         }
         // Validate even chunked bodies before forwarding, so oversized writes never reach a service.
         return DataBufferUtils.join(exchange.getRequest().getBody(), maxBytes)

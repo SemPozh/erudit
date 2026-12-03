@@ -210,6 +210,7 @@ services:
       timeout: 3s
       retries: 3
 
+
   file-service:
     hostname: file-service
     <<: *java-runtime
@@ -225,44 +226,21 @@ services:
       DB_USERNAME: ${FILE_DB_USER:-erudit_file}
       DB_PASSWORD: ${FILE_DB_PASSWORD:-erudit_file}
       MINIO_ENDPOINT: http://minio:9000
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-erudit-local}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-erudit-local-secret-change-me}
-    networks: [internal, file-db, file-objects]
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-erudit-local-files}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-erudit-local-storage-secret}
+    networks: [internal, file-db]
     depends_on:
       config-server: {condition: service_healthy}
       discovery-server: {condition: service_healthy}
       file-postgres: {condition: service_healthy}
       minio: {condition: service_healthy}
-      kafka-init: {condition: service_completed_successfully}
     restart: unless-stopped
-    stop_grace_period: 20s
     healthcheck:
-      test: [CMD, curl, --fail, --silent, http://localhost:8090/actuator/health]
+      test: [CMD, curl, --fail, --silent, 'http://localhost:8088/actuator/health']
       interval: 5s
       timeout: 3s
       retries: 30
       start_period: 30s
-
-  minio:
-    image: erudit-minio-source:2025-10-15
-    build:
-      context: .
-      dockerfile: docker/minio/Dockerfile
-    command: server /data
-    mem_limit: 512m
-    cpus: 1.0
-    pids_limit: 128
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-erudit-local}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-erudit-local-secret-change-me}
-    volumes: [file_objects_data:/data]
-    networks: [file-objects]
-    restart: unless-stopped
-    healthcheck:
-      test: [CMD, curl, --fail, --silent, http://localhost:9000/minio/health/live]
-      interval: 5s
-      timeout: 3s
-      retries: 30
 
   file-postgres:
     image: postgres:17-alpine
@@ -278,14 +256,31 @@ services:
     volumes:
       - file_postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init-domain.sh:/docker-entrypoint-initdb.d/10-domain.sh:ro
-    networks:
-      - file-db
+    networks: [file-db]
     healthcheck:
       test: [CMD-SHELL, 'PGPASSWORD="$$APP_DB_PASSWORD" psql -h 127.0.0.1 -U "$$APP_DB_USER" -d "$$POSTGRES_DB" -tAc "SELECT 1" > /dev/null']
       interval: 5s
       timeout: 3s
       retries: 20
+
+  minio:
+    build:
+      context: docker/minio
+    image: erudit-minio:RELEASE.2025-10-15T17-29-55Z
+    command: server /data
+    mem_limit: 512m
+    cpus: 1.0
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-erudit-local-files}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-erudit-local-storage-secret}
+    volumes: [minio_data:/data]
+    networks: [internal]
     restart: unless-stopped
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, 'http://localhost:9000/minio/health/live']
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   content-service:
     hostname: content-service
@@ -307,8 +302,6 @@ services:
     networks:
       - internal
       - content-db
-    volumes:
-      - content_media_data:/app/data/media
     depends_on:
       config-server:
         condition: service_healthy
@@ -442,6 +435,7 @@ services:
       config-server: {condition: service_healthy}
       discovery-server: {condition: service_healthy}
       notification-postgres: {condition: service_healthy}
+      kafka-init: {condition: service_completed_successfully}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8088/actuator/health"]
@@ -498,8 +492,12 @@ services:
       <<: *java-env
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-server:8761/eureka/
+      DB_URL: jdbc:postgresql://ai-postgres:5432/erudit_ai
+      DB_USERNAME: ${AI_DB_USER:-erudit_ai}
+      DB_PASSWORD: ${AI_DB_PASSWORD:-erudit_ai}
     networks:
       - internal
+      - ai-db
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8086/actuator/health"]
@@ -508,10 +506,32 @@ services:
       retries: 30
       start_period: 30s
     depends_on:
+      ai-postgres: {condition: service_healthy}
       config-server:
         condition: service_healthy
       discovery-server:
         condition: service_healthy
+
+  ai-postgres:
+    image: postgres:17-alpine
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    environment:
+      POSTGRES_DB: erudit_ai
+      POSTGRES_USER: erudit_bootstrap
+      POSTGRES_PASSWORD: ${AI_DB_OWNER_PASSWORD:-local-ai-bootstrap}
+      APP_DB_USER: ${AI_DB_USER:-erudit_ai}
+      APP_DB_PASSWORD: ${AI_DB_PASSWORD:-erudit_ai}
+    volumes:
+      - ai_postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-domain.sh:/docker-entrypoint-initdb.d/10-domain.sh:ro
+    networks: [ai-db]
+    healthcheck:
+      test: [CMD-SHELL, 'PGPASSWORD="$$APP_DB_PASSWORD" psql -h 127.0.0.1 -U "$$APP_DB_USER" -d "$$POSTGRES_DB" -tAc "SELECT 1" > /dev/null']
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   user-service:
     hostname: user-service
@@ -710,8 +730,9 @@ services:
 
 
 volumes:
+  ai_postgres_data:
   file_postgres_data:
-  file_objects_data:
+  minio_data:
   kafka_1_data:
   kafka_2_data:
   kafka_3_data:
@@ -726,6 +747,9 @@ volumes:
   content_postgres_data:
 
 networks:
+  ai-db:
+    name: ${COMPOSE_PROJECT_NAME:-erudit}-ai-db
+    internal: true
   edge:
     name: ${COMPOSE_PROJECT_NAME:-erudit}-edge
   internal:
@@ -752,9 +776,7 @@ networks:
   admin-db:
     name: ${COMPOSE_PROJECT_NAME:-erudit}-admin-db
     internal: true
+
   file-db:
     name: ${COMPOSE_PROJECT_NAME:-erudit}-file-db
-    internal: true
-  file-objects:
-    name: ${COMPOSE_PROJECT_NAME:-erudit}-file-objects
     internal: true

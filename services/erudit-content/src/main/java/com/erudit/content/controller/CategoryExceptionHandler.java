@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @org.springframework.core.annotation.Order(org.springframework.core.Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice
 public class CategoryExceptionHandler {
+    @ExceptionHandler(com.erudit.content.application.FileLinkFailure.class)
+    ResponseEntity<ErrorResponse> fileLink(com.erudit.content.application.FileLinkFailure error) {
+        return ResponseEntity.status(error.status()).body(new ErrorResponse(error.status(),error.getMessage()));
+    }
     @ExceptionHandler(CategoryNotFoundException.class)
     ResponseEntity<ErrorResponse> notFound(CategoryNotFoundException exception) {
         return error(HttpStatus.NOT_FOUND, exception.getMessage());

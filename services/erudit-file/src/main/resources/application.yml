@@ -3,11 +3,6 @@ spring:
     name: erudit-file
   config:
     import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
-  servlet:
-    multipart:
-      file-size-threshold: 0
-      max-file-size: 50MB
-      max-request-size: 52MB
 erudit:
   events:
     enabled: true

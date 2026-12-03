@@ -1,18 +1,14 @@
-# Каталог HTTP API ERUDIT
+# Каталог HTTP API ЛР2
 
 Источник: service-owned `openapi.yaml`; обновить: `python scripts/api-inventory.py`.
 Проверка актуальности: `python scripts/api-inventory.py --check` (PyYAML).
 
 ## Публичные операции через Gateway
 
-Всего: 88. UUID, query, тела, статусы и примеры — в Gateway Swagger.
+Всего: 92. UUID, query, тела, статусы и примеры — в Gateway Swagger.
 
 | Владелец | Метод | Путь | operationId |
 | --- | --- | --- | --- |
-| erudit-file | POST | `/api/v1/files` | `uploadFile` |
-| erudit-file | GET | `/api/v1/files/{id}` | `downloadFile` |
-| erudit-file | DELETE | `/api/v1/files/{id}` | `deleteFile` |
-| erudit-file | GET | `/api/v1/files/{id}/metadata` | `getFileMetadata` |
 | erudit-admin | GET | `/api/v1/admin/content/moderation` | `listModerationQueue` |
 | erudit-admin | POST | `/api/v1/admin/content/{id}/approve` | `approveContent` |
 | erudit-admin | POST | `/api/v1/admin/content/{id}/reject` | `rejectContent` |
@@ -46,6 +42,10 @@
 | erudit-event-receiver | POST | `/api/v1/events` | `ingestEvent` |
 | erudit-event-receiver | POST | `/api/v1/events/batch` | `ingestEventBatch` |
 | erudit-event-receiver | GET | `/api/v1/analytics/{metric}` | `getAnalyticsMetric` |
+| erudit-file | POST | `/api/v1/files` | `uploadFile` |
+| erudit-file | GET | `/api/v1/files/{id}` | `downloadFile` |
+| erudit-file | DELETE | `/api/v1/files/{id}` | `deleteFile` |
+| erudit-file | GET | `/api/v1/files/{id}/metadata` | `getFileMetadata` |
 | erudit-notificator | GET | `/api/v1/notifications/preferences` | `getPreferences` |
 | erudit-notificator | PUT | `/api/v1/notifications/preferences` | `updatePreferences` |
 | erudit-notificator | GET | `/api/v1/notifications` | `listNotifications` |
@@ -58,6 +58,7 @@
 | erudit-notificator | GET | `/api/v1/notifications/templates/{id}` | `getTemplate` |
 | erudit-notificator | PUT | `/api/v1/notifications/templates/{id}` | `updateTemplate` |
 | erudit-notificator | DELETE | `/api/v1/notifications/templates/{id}` | `deleteTemplate` |
+| erudit-notificator | POST | `/api/v1/admin/notifications/dlt/{eventId}/replay` | `replayDeadLetterNotification` |
 | erudit-payment | POST | `/api/v1/subscriptions` | `createSubscription` |
 | erudit-payment | GET | `/api/v1/subscriptions/me` | `getMySubscription` |
 | erudit-payment | POST | `/api/v1/subscriptions/{id}/cancel` | `cancelSubscription` |
@@ -65,6 +66,9 @@
 | erudit-payment | GET | `/api/v1/subscriptions/plans` | `listSubscriptionPlans` |
 | erudit-payment | POST | `/api/v1/subscriptions/mobile/verify` | `verifyMobileReceipt` |
 | erudit-payment | POST | `/api/v1/payments/webhooks/{provider}` | `paymentWebhook` |
+| erudit-quiz | POST | `/api/v1/ai/quiz-generations` | `requestQuizGeneration` |
+| erudit-quiz | GET | `/api/v1/ai/quiz-generations/{id}` | `getQuizGeneration` |
+| erudit-quiz | POST | `/api/v1/competitions/{id}/finish` | `finishCompetition` |
 | erudit-quiz | POST | `/api/v1/competitions` | `createCompetition` |
 | erudit-quiz | POST | `/api/v1/competitions/{id}/invite` | `inviteCompetition` |
 | erudit-quiz | POST | `/api/v1/competitions/{id}/join` | `joinCompetition` |
@@ -122,7 +126,7 @@
 | Владелец | Метод/путь | Доступ |
 | --- | --- | --- |
 | Gateway | GET `/swagger-ui/index.html`, `/swagger-ui/**` | public |
-| Gateway | GET `/openapi/swagger-config`, `/openapi/{service-name}` | public; 8 business specs |
+| Gateway | GET `/openapi/swagger-config`, `/openapi/{service-name}` | public; 9 business specs |
 | Все приложения | GET `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness`, `/actuator/info`, `/actuator/prometheus` | извне только Gateway |
 | Config Server | GET `/{application}/{profile}` | частная сеть; native repository |
 | Eureka | GET `/`, `/eureka/apps`, `/eureka/apps/{app}`; регистрация/heartbeat через Eureka client | частная сеть |

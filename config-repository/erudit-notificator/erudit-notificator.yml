@@ -10,9 +10,18 @@ spring:
     enabled: true
     # Each service owns a fresh Flyway history; never baseline a legacy monolith schema.
     baseline-on-migrate: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka-1:9092,kafka-2:9092,kafka-3:9092}
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
 
 erudit:
+  events:
+    enabled: true
+    batch-size: 50
   notifications:
+    max-attempts: ${NOTIFICATION_MAX_ATTEMPTS:3}
     jdbc-threads: ${NOTIFICATION_JDBC_THREADS:4}
     jdbc-queue: ${NOTIFICATION_JDBC_QUEUE:256}
     daily-limit: ${NOTIFICATION_DAILY_LIMIT:10}

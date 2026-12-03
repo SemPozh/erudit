@@ -1,2 +1,15 @@
-package com.erudit.quiz;import static org.assertj.core.api.Assertions.*;import static org.mockito.Mockito.*;import com.erudit.aiplatform.client.AiClient;import com.erudit.integration.InternalContracts.*;import com.erudit.quiz.domain.QuizModels.Quiz;import com.erudit.quiz.adapter.out.persistence.QuizRepository;import com.erudit.quiz.application.QuizService;import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;import java.util.*;import org.junit.jupiter.api.Test;import org.springframework.beans.factory.ObjectProvider;
-class AiQuizIntegrationTest {@Test void usesValidAiAndFallsBackForFailureOrMalformedResponse(){var repository=mock(QuizRepository.class);var provider=mock(ObjectProvider.class);var ai=mock(AiClient.class);when(provider.getIfAvailable()).thenReturn(ai);when(repository.create(any(),any(),any(),anyInt(),any())).thenAnswer(i->new Quiz(UUID.randomUUID(),i.getArgument(0)));var service=new QuizService(repository,new com.erudit.quiz.adapter.out.http.QuizRemoteAdapter(ai,mock(com.erudit.user.client.UserClient.class),mock(com.erudit.notificator.client.NotificationClient.class),CircuitBreakerRegistry.ofDefaults()));doReturn(new AiQuiz("AI question",List.of("A","B"),1)).when(ai).quiz(any());service.create("Quiz","source text",List.of("L1","L2"),0,"Hint");verify(repository).create("Quiz","AI question",List.of("A","B"),1,"Hint");doThrow(new IllegalStateException()).when(ai).quiz(any());service.create("Fallback","source text",List.of("L1","L2"),0,"Hint");verify(repository).create("Fallback","source text",List.of("L1","L2"),0,"Hint");doReturn(new AiQuiz("bad",List.of("one"),4)).when(ai).quiz(any());service.create("Malformed","source text",List.of("L1","L2"),0,"Hint");verify(repository).create("Malformed","source text",List.of("L1","L2"),0,"Hint");}}
+package com.erudit.quiz;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import com.erudit.quiz.application.QuizService;
+import com.erudit.quiz.application.port.QuizRepository;
+import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.*;
+class AiQuizIntegrationTest {
+ @Test void manualAuthoringUsesSuppliedQuestionsWithoutRemoteGeneration(){
+ var repository=mock(QuizRepository.class);var service=new QuizService(repository);
+ service.create("Quiz","Local question",List.of("A","B"),1,"Hint");
+ verify(repository).create("Quiz","Local question",List.of("A","B"),1,"Hint");
+ assertThatThrownBy(()->service.create("Bad","Question",List.of("A","B"),4,"Hint")).isInstanceOf(IllegalArgumentException.class);
+ }
+}

@@ -16,15 +16,15 @@ public class GatewayConfiguration {
     RouteLocator publicRoutes(RouteLocatorBuilder builder) {
         return builder.routes()
                 .route("admin", r -> r.path("/api/v1/admin/**").uri("lb://erudit-admin"))
+                .route("files", r -> r.path("/api/v1/files/**").uri("lb://erudit-file"))
                 .route("user", r -> r.path("/api/v1/auth/**", "/api/v1/users/**", "/api/v1/friends/**", "/api/v1/devices/**")
                         .uri("lb://erudit-user"))
                 .route("content", r -> r.path("/api/v1/content/**", "/api/v1/media/**")
                         .uri("lb://erudit-content"))
                 .route("quiz", r -> r.path("/api/v1/assessments/**", "/api/v1/learning-program/**", "/api/v1/quizzes/**",
-                        "/api/v1/quiz-attempts/**", "/api/v1/competitions/**", "/api/v1/ratings/**").uri("lb://erudit-quiz"))
+                        "/api/v1/ai/quiz-generations/**", "/api/v1/quiz-attempts/**", "/api/v1/competitions/**", "/api/v1/ratings/**").uri("lb://erudit-quiz"))
                 .route("payment", r -> r.path("/api/v1/subscriptions/**", "/api/v1/payments/**")
                         .uri("lb://erudit-payment"))
-                .route("file", r -> r.path("/api/v1/files", "/api/v1/files/**").uri("lb://erudit-file"))
                 .route("notification", r -> r.path("/api/v1/notifications/**").uri("lb://erudit-notificator"))
                 .route("event", r -> r.path("/api/v1/events/**", "/api/v1/analytics/**")
                         .uri("lb://erudit-event-receiver"))
@@ -37,7 +37,7 @@ public class GatewayConfiguration {
         var cors = new CorsConfiguration();
         cors.setAllowedOrigins(origins);
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
-        cors.setAllowedHeaders(List.of("Content-Type", "Accept", "Authorization", "X-Request-ID", "Idempotency-Key"));
+        cors.setAllowedHeaders(List.of("Content-Type", "Accept", "Authorization", "X-Request-ID"));
         cors.setExposedHeaders(List.of("X-Request-ID", "X-Total-Count", "Location", "X-Has-More", "X-Next-Page"));
         cors.setAllowCredentials(false);
         cors.setMaxAge(3600L);

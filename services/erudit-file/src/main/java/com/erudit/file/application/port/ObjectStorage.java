@@ -4,7 +4,7 @@ import java.io.InputStream;
 import java.util.UUID;
 
 public interface ObjectStorage {
-    void put(UUID id, InputStream input, long size, String contentType);
+    void put(UUID id, InputStream source, long size, String contentType);
     InputStream open(UUID id);
     void delete(UUID id);
 }

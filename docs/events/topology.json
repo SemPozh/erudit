@@ -608,6 +608,13 @@
       "target": "erudit-file",
       "mode": "sync",
       "reason": "Check ownership and MIME before linking file in task 104."
+    },
+    {
+      "id": "content-file-metadata",
+      "source": "erudit-content",
+      "target": "erudit-file",
+      "mode": "sync",
+      "reason": "Immediate file eligibility query; deletion lifecycle remains asynchronous."
     }
   ],
   "httpOperations": [
@@ -717,8 +724,8 @@
       "target": "erudit-ai-platform",
       "method": "POST",
       "route": "/internal/v1/ai/quiz-generations",
-      "decision": "async",
-      "reason": "Long-running quiz generation returns an operation ID in task 106.",
+      "decision": "unused",
+      "reason": "Task 106 replaces enabled quiz callers with durable Kafka operations; legacy internal contract is not activated.",
       "topic": "ai.quiz.requested"
     },
     {
@@ -775,9 +782,25 @@
       "route": "/internal/v1/users/{id}",
       "decision": "sync",
       "reason": "Immediate query or confirmed business result is needed by the HTTP caller."
+    },
+    {
+      "path": "services/erudit-content/src/main/java/com/erudit/content/adapter/out/http/FileClient.java",
+      "context": "contentFiles",
+      "target": "erudit-file",
+      "method": "GET",
+      "route": "/api/v1/files/{id}/metadata",
+      "decision": "sync",
+      "reason": "Task 104 verifies owner and MIME before committing a file reference."
     }
   ],
   "clientImports": [
+    {
+      "path": "services/erudit-content/src/main/java/com/erudit/content/ServiceApplication.java",
+      "imports": [
+        "com.erudit.aiplatform.client.AiClient",
+        "com.erudit.payment.client.EntitlementClient"
+      ]
+    },
     {
       "path": "services/erudit-content/src/main/java/com/erudit/content/service/LocalQuizCardGenerator.java",
       "imports": [
@@ -791,16 +814,9 @@
       ]
     },
     {
-      "path": "services/erudit-content/src/main/java/com/erudit/content/ServiceApplication.java",
+      "path": "services/erudit-payment/src/main/java/com/erudit/payment/ServiceApplication.java",
       "imports": [
-        "com.erudit.aiplatform.client.AiClient",
-        "com.erudit.payment.client.EntitlementClient"
-      ]
-    },
-    {
-      "path": "services/erudit-notificator/src/main/java/com/erudit/notificator/service/NotificationScheduler.java",
-      "imports": [
-        "com.erudit.notificator.client.AnalyticsClient"
+        "com.erudit.user.client.UserClient"
       ]
     },
     {
@@ -810,7 +826,7 @@
       ]
     },
     {
-      "path": "services/erudit-payment/src/main/java/com/erudit/payment/ServiceApplication.java",
+      "path": "services/erudit-quiz/src/main/java/com/erudit/quiz/ServiceApplication.java",
       "imports": [
         "com.erudit.user.client.UserClient"
       ]
@@ -818,30 +834,11 @@
     {
       "path": "services/erudit-quiz/src/main/java/com/erudit/quiz/adapter/out/http/QuizRemoteAdapter.java",
       "imports": [
-        "com.erudit.aiplatform.client.AiClient",
-        "com.erudit.notificator.client.NotificationClient",
-        "com.erudit.user.client.UserClient"
-      ]
-    },
-    {
-      "path": "services/erudit-quiz/src/main/java/com/erudit/quiz/ServiceApplication.java",
-      "imports": [
-        "com.erudit.aiplatform.client.AiClient",
-        "com.erudit.notificator.client.NotificationClient",
         "com.erudit.user.client.UserClient"
       ]
     }
   ],
-  "legacyHttp": [
-    {
-      "path": "services/erudit-notificator/src/main/java/com/erudit/notificator/client/AnalyticsClient.java",
-      "urls": [
-        "http://event-receiver:8085"
-      ],
-      "removeInTask": 108,
-      "reason": "Legacy best-effort delivery analytics becomes notifications.events via Outbox."
-    }
-  ],
+  "legacyHttp": [],
   "jobs": [
     {
       "service": "erudit-user",
@@ -867,16 +864,6 @@
       "migration": "Task 102 introduces the bounded transactional Outbox polling publisher used by content."
     },
     {
-      "service": "erudit-notificator",
-      "path": "services/erudit-notificator/src/main/java/com/erudit/notificator/service/NotificationScheduler.java",
-      "count": 1,
-      "events": [
-        "NotificationSentV1",
-        "NotificationFailedV1"
-      ],
-      "migration": "Task 108 replaces polling sender with Kafka delivery/retry."
-    },
-    {
       "service": "erudit-payment",
       "path": "services/erudit-payment/src/main/java/com/erudit/payment/service/SubscriptionMaintenance.java",
       "count": 1,
@@ -886,11 +873,13 @@
       "migration": "Task 106 retains expiry job and writes Outbox in expiry transaction."
     },
     {
-      "path": "services/erudit-file/src/main/java/com/erudit/file/adapter/out/storage/FileReconciliation.java",
-      "count": 1,
       "service": "erudit-file",
-      "events": ["FileDeletedV1"],
-      "migration": "Task 103 reconciles interrupted object/metadata operations in bounded batches."
+      "path": "services/erudit-file/src/main/java/com/erudit/file/adapter/in/jobs/FileRecovery.java",
+      "count": 1,
+      "events": [
+        "FileDeletedV1"
+      ],
+      "migration": "Task 103 recovers stale uploads/deletions without losing metadata."
     }
   ]
 }

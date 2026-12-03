@@ -7,8 +7,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface FileMetadataRepository {
-    Optional<FileMetadata> find(UUID id);
-    boolean reserve(FileMetadata metadata);
-    boolean transition(FileMetadata before, FileMetadata after);
-    List<FileMetadata> interrupted(Instant before, int limit);
+    void insert(FileMetadata file);
+    Optional<FileMetadata> get(UUID id);
+    Optional<FileMetadata> lock(UUID id);
+    void update(FileMetadata file);
+    List<FileMetadata> stale(Instant cutoff, int limit);
 }

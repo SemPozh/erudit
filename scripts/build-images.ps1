@@ -9,7 +9,7 @@ $env:BUILD_REVISION=$Revision;$env:BUILD_DATE=[DateTimeOffset]::UtcNow.ToString(
 $dirty=& git -C $repoRoot status --porcelain --untracked-files=all
 $env:BUILD_WORKTREE_STATE=if($dirty){'dirty'}else{'clean'}
 $composeArgs=@('compose','--project-directory',$repoRoot,'-p',$Project,'-f',(Join-Path $repoRoot 'docker-compose.yml'))
-$apps=@('file-service','config-server','discovery-server','gateway','user-service','content-service','quiz-service','event-receiver','ai-platform','notificator','payment-service','admin-service')
+$apps=@('config-server','discovery-server','gateway','user-service','content-service','quiz-service','event-receiver','ai-platform','notificator','payment-service','admin-service','file-service')
 $report=@()
 try{
     & docker @composeArgs build minio

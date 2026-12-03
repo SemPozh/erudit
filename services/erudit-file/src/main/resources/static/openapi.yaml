@@ -1,7 +1,5 @@
 openapi: 3.0.3
-info:
-  title: Erudit File API
-  version: 1.0.0
+info: {title: Erudit File API, version: 4.0.0, description: 'Private owner-scoped files. Upload limit 20 MiB; PNG, JPEG, PDF, plain text, MP3 and MP4.'}
 servers: [{url: /}]
 security: [{bearerAuth: []}]
 tags: [{name: Files}]
@@ -11,12 +9,7 @@ paths:
       tags: [Files]
       operationId: uploadFile
       x-task-id: 103
-      parameters:
-        - {$ref: '#/components/parameters/Actor'}
-        - name: Idempotency-Key
-          in: header
-          description: Optional stable UUID; reusing it with different bytes returns 409.
-          schema: {type: string, format: uuid}
+      parameters: [{$ref: '#/components/parameters/UserId'}]
       requestBody:
         required: true
         content:
@@ -24,93 +17,79 @@ paths:
             schema:
               type: object
               required: [file]
-              properties:
-                file: {type: string, format: binary}
+              properties: {file: {type: string, format: binary}}
       responses:
-        '201':
-          description: Stored file; metadata includes its download URL.
-          content: {application/json: {schema: {$ref: '#/components/schemas/FileResponse'}}}
+        '201': {description: Stored file, headers: {Location: {schema: {type: string}}}, content: {application/json: {schema: {$ref: '#/components/schemas/FileMetadataResponse'}}}}
         '400': {$ref: '#/components/responses/Invalid'}
-        '401': {description: Authentication required}
-        '403': {description: File belongs to another user}
-        '409': {description: Conflicting or unfinished upload}
-        '413': {description: File exceeds 50 MiB}
-        '503': {description: Storage temporarily unavailable}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '503': {$ref: '#/components/responses/Unavailable'}
   /api/v1/files/{id}:
-    parameters:
-      - {$ref: '#/components/parameters/Id'}
-      - {$ref: '#/components/parameters/Actor'}
+    parameters: [{$ref: '#/components/parameters/FileId'}, {$ref: '#/components/parameters/UserId'}]
     get:
       tags: [Files]
       operationId: downloadFile
       x-task-id: 103
       responses:
         '200':
-          description: Streamed file bytes; Content-Type is the validated MIME type.
+          description: Streaming download owned by the authenticated user
           headers:
             Content-Disposition: {schema: {type: string}}
+            Content-Length: {schema: {type: integer, format: int64}}
           content:
             application/octet-stream: {schema: {type: string, format: binary}}
-        '401': {description: Authentication required}
-        '403': {description: File belongs to another user}
-        '404': {description: File or object not found}
-        '503': {description: Storage temporarily unavailable}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {$ref: '#/components/responses/Unavailable'}
     delete:
       tags: [Files]
       operationId: deleteFile
       x-task-id: 103
       responses:
-        '204': {description: Deleted; repeated deletion by owner succeeds}
-        '401': {description: Authentication required}
-        '403': {description: File belongs to another user}
-        '404': {description: File not found}
-        '409': {description: Upload is not complete}
-        '503': {description: Deletion retained for reconciliation}
+        '204': {description: Deleted; repeated owner deletion has no additional effect}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {$ref: '#/components/responses/Unavailable'}
   /api/v1/files/{id}/metadata:
-    parameters:
-      - {$ref: '#/components/parameters/Id'}
-      - {$ref: '#/components/parameters/Actor'}
+    parameters: [{$ref: '#/components/parameters/FileId'}, {$ref: '#/components/parameters/UserId'}]
     get:
       tags: [Files]
       operationId: getFileMetadata
       x-task-id: 103
       responses:
-        '200':
-          description: Available file metadata; owner only.
-          content: {application/json: {schema: {$ref: '#/components/schemas/FileResponse'}}}
-        '401': {description: Authentication required}
-        '403': {description: File belongs to another user}
-        '404': {description: File not found or no longer available}
+        '200': {description: Metadata for an owned ready file, content: {application/json: {schema: {$ref: '#/components/schemas/FileMetadataResponse'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
 components:
-  securitySchemes:
-    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  securitySchemes: {bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}}
   parameters:
-    Id: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
-    Actor:
-      name: X-User-Id
-      in: header
-      required: true
-      description: Injected by Gateway from the verified JWT; caller values are discarded.
-      schema: {type: string, format: uuid}
+    UserId: {name: X-User-Id, in: header, required: true, description: 'Trusted Gateway context from verified JWT; incoming client header is replaced.', schema: {type: string, format: uuid}}
+    FileId: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
   responses:
-    Invalid:
-      description: Invalid or empty file, or MIME signature mismatch.
-      content: {application/json: {schema: {$ref: '#/components/schemas/FileError'}}}
+    Invalid: {description: 'Invalid name, empty file or unsupported MIME type'}
+    Unauthorized: {description: Authentication required}
+    Forbidden: {description: File belongs to another user}
+    Missing: {description: File does not exist or was deleted}
+    Conflict: {description: File transfer or deletion is in progress}
+    TooLarge: {description: File exceeds the configured limit}
+    Unavailable: {description: Storage temporarily unavailable; unfinished work is recovered automatically}
   schemas:
-    FileResponse:
+    FileMetadataResponse:
       type: object
-      required: [id, ownerId, name, contentType, size, sha256, downloadUrl]
+      required: [id, ownerId, name, contentType, size, sha256, createdAt, downloadUrl]
       properties:
         id: {type: string, format: uuid}
         ownerId: {type: string, format: uuid}
-        name: {type: string, maxLength: 200}
+        name: {type: string, maxLength: 120}
         contentType: {type: string}
-        size: {type: integer, format: int64, minimum: 1, maximum: 52428800}
+        size: {type: integer, format: int64, minimum: 1}
         sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+        createdAt: {type: string, format: date-time}
         downloadUrl: {type: string}
-    FileError:
-      type: object
-      required: [status, message]
-      properties:
-        status: {type: integer}
-        message: {type: string}

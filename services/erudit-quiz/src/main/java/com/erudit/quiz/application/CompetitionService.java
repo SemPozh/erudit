@@ -21,8 +21,10 @@ public class CompetitionService {
         if (!participants.active(user))
             throw new IllegalStateException("User service unavailable");
         repository.invite(competition, user, actor);
-        participants.invited(competition, user);
+
     }
+
+    public void finish(UUID id,UUID actor) { repository.finish(id,actor); }
 
     public void join(UUID competition, UUID user) {
         repository.join(competition, user);

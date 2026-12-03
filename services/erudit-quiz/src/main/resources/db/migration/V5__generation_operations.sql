@@ -1,0 +1,3 @@
+CREATE TABLE quiz_generations(id UUID PRIMARY KEY,owner_id UUID NOT NULL,
+ status VARCHAR(16) NOT NULL CHECK(status IN ('PENDING','COMPLETED','FAILED')),
+ result JSONB,error_code VARCHAR(100),created_at TIMESTAMPTZ NOT NULL DEFAULT now());

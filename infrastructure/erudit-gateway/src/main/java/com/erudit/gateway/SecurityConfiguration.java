@@ -35,6 +35,7 @@ public class SecurityConfiguration {
                         .pathMatchers(HttpMethod.POST, "/api/v1/content").hasAnyRole("SUPERVISOR", "AUTHOR")
                         .pathMatchers(HttpMethod.PUT, "/api/v1/content/**").hasAnyRole("SUPERVISOR", "AUTHOR")
                         .pathMatchers(HttpMethod.DELETE, "/api/v1/content/**").hasAnyRole("SUPERVISOR", "AUTHOR")
+                        .pathMatchers("/api/v1/ai/quiz-generations/**").hasAnyRole("SUPERVISOR", "AUTHOR")
                         .pathMatchers("/api/v1/**").authenticated()
                         .anyExchange().permitAll())
                 .oauth2ResourceServer(resource -> resource.jwt(jwt -> jwt

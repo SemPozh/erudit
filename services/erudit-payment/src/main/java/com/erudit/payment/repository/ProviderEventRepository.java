@@ -12,7 +12,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ProviderEventRepository {
     private final JdbcClient jdbc;
-    public ProviderEventRepository(JdbcClient jdbc) { this.jdbc = jdbc; }
+    private final com.erudit.payment.adapter.out.event.PaymentEvents publisher;
+    public ProviderEventRepository(JdbcClient jdbc,com.erudit.payment.adapter.out.event.PaymentEvents publisher) {
+        this.publisher=publisher; this.jdbc = jdbc; }
     public Optional<Receipt> receipt(String provider, String id) {
         return jdbc.sql("SELECT user_id,subscription_id FROM mobile_receipts WHERE provider=:provider AND receipt_id=:id")
                 .param("provider",provider).param("id",id).query(Receipt.class).optional();
@@ -37,10 +39,11 @@ public class ProviderEventRepository {
                 .param("at",purchasedAt.atOffset(ZoneOffset.UTC)).param("id",subscription).update();
     }
     public boolean apply(Event event, Instant endDate) {
-        return jdbc.sql("UPDATE subscriptions SET status=:status,end_date=:end,provider_event_at=:occurred WHERE id=:id AND start_date<=:occurred AND (provider_event_at IS NULL OR provider_event_at<:occurred)")
+        var changed=jdbc.sql("UPDATE subscriptions SET status=:status,end_date=:end,provider_event_at=:occurred WHERE id=:id AND start_date<=:occurred AND (provider_event_at IS NULL OR provider_event_at<:occurred) RETURNING *")
                 .param("status",event.type().equals("RENEWED") ? "ACTIVE" : "EXPIRED")
                 .param("end",endDate.atOffset(ZoneOffset.UTC)).param("occurred",event.occurredAt().atOffset(ZoneOffset.UTC))
-                .param("id",event.subscriptionId()).update() > 0;
+                .param("id",event.subscriptionId()).query(com.erudit.payment.model.Subscription.class).optional();
+        changed.ifPresent(publisher::changed); return changed.isPresent();
     }
     public record Receipt(UUID userId, UUID subscriptionId) {}
 }

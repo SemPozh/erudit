@@ -27,12 +27,18 @@ public class ContentItemService {
     private final com.erudit.content.repository.ContentWorkflowRepository workflows;
     private final QuizCardGenerator generator;
     private final ContentEvents events;
+    private final com.erudit.content.application.ContentFiles files;
 
     @Transactional
     public ContentItem create(Draft draft) {
+        return create(draft,null);
+    }
+    @Transactional
+    public ContentItem create(Draft draft, UUID actor) {
         validate(draft);
+        files.validate(draft.fileId(),actor,draft.type());
         ContentItem item = new ContentItem(UUID.randomUUID(), draft.categoryId(), draft.type(), draft.title().trim(),
-                draft.description().trim(), draft.body().trim(), draft.mediaUrl(), draft.difficulty(),
+                draft.description().trim(), draft.body().trim(), draft.fileId(), draft.difficulty(),
                 draft.estimatedMinutes(), draft.premiumLocked(), "PENDING_MODERATION", cleanTags(draft.tags()), Instant.now());
         repository.save(item);
         workflows.replaceCards(item.id(),generator.generate(item));
@@ -60,11 +66,17 @@ public class ContentItemService {
 
     @Transactional
     public ContentItem update(UUID id, Draft draft) {
-        repository.lock(id);
+        return update(id,draft,null);
+    }
+    @Transactional
+    public ContentItem update(UUID id, Draft draft, UUID actor) {
         validate(draft);
+        files.validate(draft.fileId(),actor,draft.type());
+        // Same lock order as FileDeleted: file reference first, then content.
+        repository.lock(id);
         ContentItem old = get(id);
         ContentItem item = new ContentItem(id, draft.categoryId(), draft.type(), draft.title().trim(),
-                draft.description().trim(), draft.body().trim(), draft.mediaUrl(), draft.difficulty(),
+                draft.description().trim(), draft.body().trim(), draft.fileId(), draft.difficulty(),
                 draft.estimatedMinutes(), draft.premiumLocked(), "PENDING_MODERATION", cleanTags(draft.tags()), old.createdAt());
         repository.update(item);
         workflows.replaceCards(item.id(),generator.generate(item));
@@ -95,7 +107,7 @@ public class ContentItemService {
         return tags.stream().map(String::trim).filter(s -> !s.isBlank()).distinct().toList();
     }
 
-    public record Draft(UUID categoryId, String type, String title, String description, String body, String mediaUrl,
+    public record Draft(UUID categoryId, String type, String title, String description, String body, UUID fileId,
                         String difficulty, int estimatedMinutes, boolean premiumLocked, List<String> tags) {}
     public record Page(List<ContentItem> items, long total, int page, int size) {}
 }

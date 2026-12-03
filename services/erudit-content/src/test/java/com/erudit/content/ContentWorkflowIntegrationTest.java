@@ -27,10 +27,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @Testcontainers @AutoConfigureMockMvc
 @SpringBootTest(properties={"spring.cloud.config.enabled=false","eureka.client.enabled=false","spring.config.name=isolated-test","media.storage-path=build/workflow-media"})
 class ContentWorkflowIntegrationTest {
-    @MockitoBean com.erudit.integration.event.DomainEventPublisher eventPublisher;
     @Container @ServiceConnection static final PostgreSQLContainer POSTGRES=new PostgreSQLContainer("postgres:17-alpine");
     static final UUID USER=UUID.fromString("00000000-0000-0000-0000-000000000001");
     static final UUID CATEGORY=UUID.fromString("10000000-0000-0000-0000-000000000001");
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.erudit.integration.event.DomainEventPublisher eventPublisher;
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired ContentItemService items;
@@ -47,7 +48,7 @@ class ContentWorkflowIntegrationTest {
     }
     private ContentItem published(boolean premium) { var item=create(premium);return workflows.moderate(item.id(),"PUBLISHED",USER,null); }
     private ContentItemService.Draft draft(ContentItem c,String body) {
-        return new ContentItemService.Draft(c.categoryId(),c.type(),c.title(),c.description(),body,c.mediaUrl(),c.difficulty(),c.estimatedMinutes(),c.premiumLocked(),c.tags());
+        return new ContentItemService.Draft(c.categoryId(),c.type(),c.title(),c.description(),body,c.fileId(),c.difficulty(),c.estimatedMinutes(),c.premiumLocked(),c.tags());
     }
     @Test void moderationLifecycleAndPublicVisibilityMatchEveryContentStatus() throws Exception {
         var item=create(false);

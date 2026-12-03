@@ -1,3 +1,4 @@
+-- Demo content intentionally has no fileId: no fictional MinIO objects are seeded.
 -- Disposable demo profile only; never included in normal migrations.
 INSERT INTO content(id,category_id,type,title,description,body,difficulty,estimated_minutes,premium_locked,status,created_at,updated_at) VALUES
 ('11000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','ARTICLE','Demo science','Water on Earth','Water freezes at zero degrees Celsius.','BEGINNER',1,FALSE,'PUBLISHED','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),

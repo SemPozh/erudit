@@ -10,3 +10,7 @@ spring:
     enabled: true
     # Each service owns a fresh Flyway history; never baseline a legacy monolith schema.
     baseline-on-migrate: false
+erudit:
+  generation:
+    consumer:
+      enabled: true

@@ -3,5 +3,5 @@ package com.erudit.file.application.port;
 import java.util.function.Supplier;
 
 public interface UnitOfWork {
-    <T> T execute(Supplier<T> action);
+    <T> T execute(Supplier<T> operation);
 }
