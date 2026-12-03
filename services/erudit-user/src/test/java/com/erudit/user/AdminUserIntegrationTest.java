@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.*;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -17,6 +18,7 @@ class AdminUserIntegrationTest{
     @Container @ServiceConnection static final PostgreSQLContainer POSTGRES=new PostgreSQLContainer("postgres:17-alpine");
     @Autowired MockMvc mvc;
     @Autowired com.erudit.user.adapter.out.persistence.SocialRepository social;
+    @MockitoBean com.erudit.integration.event.DomainEventPublisher eventPublisher;
     @Test void internalSearchBlockAndLookupUseOnlyUserOwnedData()throws Exception{
         UUID id=UUID.fromString("00000000-0000-0000-0000-000000000001");
         mvc.perform(get("/internal/v1/admin/users").param("query","demo@erudit.local")).andExpect(status().isOk()).andExpect(header().string("X-Total-Count","1"));

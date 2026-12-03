@@ -31,3 +31,11 @@ dependencies {
     "annotationProcessor"("org.projectlombok:lombok:1.18.42")
     "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
 }
+
+val buildTestMinioImage = tasks.register<Exec>("buildTestMinioImage") {
+    commandLine("docker", "build", "-t", "erudit-minio-test:latest", rootProject.file("docker/minio").absolutePath)
+}
+
+tasks.named<Test>("test") {
+    dependsOn(buildTestMinioImage)
+}

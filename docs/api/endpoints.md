@@ -5,7 +5,7 @@
 
 ## Публичные операции через Gateway
 
-Всего: 91. UUID, query, тела, статусы и примеры — в Gateway Swagger.
+Всего: 92. UUID, query, тела, статусы и примеры — в Gateway Swagger.
 
 | Владелец | Метод | Путь | operationId |
 | --- | --- | --- | --- |
@@ -58,6 +58,7 @@
 | erudit-notificator | GET | `/api/v1/notifications/templates/{id}` | `getTemplate` |
 | erudit-notificator | PUT | `/api/v1/notifications/templates/{id}` | `updateTemplate` |
 | erudit-notificator | DELETE | `/api/v1/notifications/templates/{id}` | `deleteTemplate` |
+| erudit-notificator | POST | `/api/v1/admin/notifications/dlt/{eventId}/replay` | `replayDeadLetterNotification` |
 | erudit-payment | POST | `/api/v1/subscriptions` | `createSubscription` |
 | erudit-payment | GET | `/api/v1/subscriptions/me` | `getMySubscription` |
 | erudit-payment | POST | `/api/v1/subscriptions/{id}/cancel` | `cancelSubscription` |

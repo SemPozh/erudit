@@ -44,8 +44,7 @@ class FileIntegrationTest {
     static final String SECRET="local-erudit-jwt-secret-at-least-32-bytes";
     @Container static final PostgreSQLContainer PG=new PostgreSQLContainer("postgres:17-alpine");
     @Container static final PostgreSQLContainer CONTENT_PG=new PostgreSQLContainer("postgres:17-alpine");
-    @Container static final GenericContainer<?> MINIO=new GenericContainer<>(new org.testcontainers.images.builder.ImageFromDockerfile()
-            .withFileFromPath("Dockerfile",java.nio.file.Path.of("../../docker/minio/Dockerfile")))
+    @Container static final GenericContainer<?> MINIO=new GenericContainer<>("erudit-minio-test:latest")
             .withEnv("MINIO_ROOT_USER","integration-user").withEnv("MINIO_ROOT_PASSWORD","integration-secret")
             .withCommand("server", "/data").withExposedPorts(9000)
             .waitingFor(Wait.forHttp("/minio/health/live").forPort(9000));
