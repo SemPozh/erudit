@@ -17,6 +17,7 @@ Root Gradle — агрегатор и архитектурные/contract tests,
 ./scripts/smoke-demo-contracts.ps1
 ./scripts/smoke-e2e.ps1
 ./scripts/smoke-resilience.ps1
+./scripts/smoke-lab4.ps1
 ```
 
 Java 25, Docker Compose v2 и PowerShell 7.5+. Обычное окружение:
@@ -37,6 +38,8 @@ http://localhost:18089/swagger-ui/index.html. Секреты окружения 
 - [Изоляция баз и baseline](docs/database-isolation.md)
 - [Gateway Swagger](docs/gateway-swagger.md)
 - [Миграция медиа на fileId](docs/content-file-migration.md)
+- [Финальная приёмка ЛР4](docs/lab4-acceptance.md)
+- [ADR Clean Architecture ЛР4](docs/adr/001-clean-architecture-lab4.md)
 
 В ветке ЛР3 внешние API защищены Spring Security и JWT в заголовке `Authorization: Bearer <token>`.
 Роль и `X-User-Id` формирует Gateway из проверенного токена; пользовательские значения этих заголовков игнорируются.
